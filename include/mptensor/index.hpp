@@ -234,7 +234,33 @@ using Index = BasicIndex<std::ptrdiff_t>;
 using Axes = Index;
 //! \ingroup Index
 //! Public shape.
-using Shape = Index;
+/*!
+  Same as \c Index, except that it is \b explicit when constructed from a
+  single integer: <tt>Shape(6)</tt> is a shape of rank 1, but
+  <tt>Shape s = 6;</tt> and passing \c 6 where a \c Shape is expected do not
+  compile. Braced lists such as <tt>{n, m}</tt> accept any integer types.
+*/
+class Shape : public Index {
+ public:
+  Shape() = default;
+  //! Implicit conversion from \c Index (e.g. the result of <tt>a + b</tt>).
+  Shape(const Index& index) : Index(index) {}
+  //! Braced list, e.g. <tt>Shape{n, m}</tt>.
+  Shape(std::initializer_list<internal::IndexValue<std::ptrdiff_t>> list)
+      : Index(list) {}
+  //! Two or more sizes, e.g. <tt>Shape(2, 3)</tt>.
+  template <typename I0, typename I1, typename... Ints,
+            typename = std::enable_if_t<internal::is_index_value_v<I0> &&
+                                        internal::is_index_value_v<I1> &&
+                                        (internal::is_index_value_v<Ints> && ...)>>
+  Shape(I0 i0, I1 i1, Ints... is) : Index(i0, i1, is...) {}
+  //! Rank-1 shape. Explicit: write <tt>Shape(n)</tt>.
+  template <typename I, typename = std::enable_if_t<internal::is_index_value_v<I>>>
+  explicit Shape(I n) : Index(n) {}
+  //! From a vector of sizes.
+  template <typename U, typename = std::enable_if_t<internal::is_index_value_v<U>>>
+  Shape(const std::vector<U>& v) : Index(v) {}
+};
 
 
 namespace internal {

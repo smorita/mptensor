@@ -40,6 +40,7 @@ TEST(BasicIndex, SingleArgumentIsLengthOne) {
   EXPECT_EQ(a, b);
 }
 
+// Index/Axes only: Shape is explicit from one integer (ShapeType.NotImplicitFromOneInteger).
 TEST(BasicIndex, ImplicitConversionFromInteger) {
   const SIndex a = 2;
   ASSERT_EQ(a.size(), 1u);
@@ -72,6 +73,7 @@ TEST(BasicIndex, FromVector) {
 
 enum UnscopedAxis { kAxis0, kAxis1, kAxis2 };
 
+// Index/Axes only: Shape is explicit from one integer (ShapeType.NotImplicitFromOneInteger).
 TEST(BasicIndex, AcceptsUnscopedEnums) {
   const SIndex idx(kAxis2, kAxis0);
   EXPECT_EQ(idx, SIndex(2, 0));
