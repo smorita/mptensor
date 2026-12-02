@@ -66,28 +66,31 @@ const size_t Matrix<C>::BLOCK_SIZE = 16;
 
 /* ---------- constructors ---------- */
 
+//! Constructor with default options (\c MPI_COMM_WORLD), size 0 times 0.
 template <typename C>
-Matrix<C>::Matrix() : grid(MPI_COMM_WORLD), desc(9) {
+Matrix<C>::Matrix() : Matrix(options_type()) {};
+
+//! Constructor, size 0 times 0.
+/*!
+  \param opts Matrix options. The BLACS grid is built on \c opts.comm().
+*/
+template <typename C>
+Matrix<C>::Matrix(const options_type& opts)
+    : opts_(opts), grid(opts.comm()), desc(9) {
   init(0, 0);
-};
-
-template <typename C>
-Matrix<C>::Matrix(const MPI_Comm& comm) : grid(comm), desc(9) {
-  init(0, 0);
-};
-
-template <typename C>
-Matrix<C>::Matrix(size_t n_row, size_t n_col) : grid(MPI_COMM_WORLD), desc(9) {
-  init(n_row, n_col);
-};
-
-template <typename C>
-Matrix<C>::Matrix(const MPI_Comm& comm, size_t n_row, size_t n_col)
-    : grid(comm), desc(9) {
-  init(n_row, n_col);
 };
 
 /* ---------- member functions ---------- */
+
+//! Options given to the constructor.
+/*!
+  \note get_options().comm() is the communicator passed by the user.
+  get_comm() may differ if the BLACS grid had to duplicate it.
+*/
+template <typename C>
+inline const typename Matrix<C>::options_type& Matrix<C>::get_options() const {
+  return opts_;
+}
 
 template <typename C>
 inline const C& Matrix<C>::operator[](size_t i) const {
@@ -387,31 +390,6 @@ Matrix<C>& Matrix<C>::map(UnaryOperation op) {
   return *this;
 };
 
-template <typename C>
-const Matrix<C> Matrix<C>::transpose() {
-  /* new matrix */
-  Matrix<C> M_new(get_comm(), n_col(), n_row());
-
-  /* create lists of local position and destination rank */
-  std::vector<int> dest_rank(local_size());
-  std::vector<size_t> local_position(local_size());
-
-  for (size_t i = 0; i < local_size(); i++) {
-    int dest;
-    size_t pos, g_col, g_row;
-
-    global_index(i, g_row, g_col);
-    M_new.local_position(g_col, g_row, dest, pos);
-
-    local_position[i] = pos;
-    dest_rank[i] = dest;
-  }
-
-  /* exchange data */
-  replace_matrix_data((*this), dest_rank, local_position, M_new);
-
-  return M_new;
-}
 
 template <typename C>
 inline std::vector<C> Matrix<C>::flatten() {

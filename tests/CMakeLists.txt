@@ -56,6 +56,7 @@ function(mptensor_add_test name target)
 endfunction()
 
 add_subdirectory(index)
+add_subdirectory(matrix)
 add_subdirectory(tensor)
 add_subdirectory(file_io)
 add_subdirectory(package)

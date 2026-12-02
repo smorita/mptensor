@@ -84,6 +84,7 @@ class Tensor {
   using value_type  = typename MatrixType::value_type;  //!< \c double or \c complex
   using matrix_type = MatrixType;                       //!< type of Matrix class
   using comm_type   = typename MatrixType::comm_type;   //!< type of communicator. \c MPI_Comm or \c int.
+  using options_type = typename MatrixType::options_type;  //!< matrix-level settings (e.g. the communicator).
 
   template <typename D>
   using rebind = Tensor<typename MatrixType::template rebind<D>>;  //!< Tensor with scalar type replaced by \c D.

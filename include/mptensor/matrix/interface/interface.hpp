@@ -37,22 +37,36 @@ namespace mptensor {
 inline namespace matrix {
 namespace interface {
 
+//! Matrix-level settings, e.g. the MPI communicator.
+/*!
+  Independent of the element type. It must not be constructible from a
+  single communicator or integer and must not be an aggregate, so that a
+  braced shape such as <tt>{3}</tt> is never converted to it.
+*/
+class MatrixOptions {
+ public:
+  using comm_type = int;  //!< Set \c MPI_Comm for MPI program.
+  MatrixOptions() {}
+  static MatrixOptions with_comm(const comm_type& comm);
+  const comm_type& comm() const;
+};
+
 template <typename C>
 class Matrix {
  public:
   using value_type = C;    //!< \c double or \c complex
   using comm_type  = int;  //!< Set \c MPI_Comm for MPI program.
+  using options_type = MatrixOptions;  //!< Matrix-level settings.
 
   constexpr static size_t matrix_type_tag = MATRIX_TYPE_TAG_INTERFACE;
   constexpr static char* matrix_type_name = (char*)"Interface";
 
   Matrix();
-  explicit Matrix(const comm_type& comm);
-  Matrix(size_t n_row, size_t n_col);
-  Matrix(const comm_type& comm, size_t n_row, size_t n_col);
+  explicit Matrix(const options_type& opts);
 
   void init(size_t n_row, size_t n_col);
 
+  const options_type& get_options() const;
   const comm_type& get_comm() const;
   int get_comm_size() const;
   int get_comm_rank() const;

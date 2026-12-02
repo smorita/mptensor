@@ -87,7 +87,7 @@ Tensor<MatrixType>::Tensor(const Shape &shape) : Mat() {
 */
 template <typename MatrixType>
 Tensor<MatrixType>::Tensor(const comm_type &comm)
-    : Mat(comm), upper_rank(0), axes_map(){};
+    : Mat(options_type::with_comm(comm)), upper_rank(0), axes_map(){};
 
 //! Constructor of tensor.
 /*!
@@ -97,7 +97,7 @@ Tensor<MatrixType>::Tensor(const comm_type &comm)
 */
 template <typename MatrixType>
 Tensor<MatrixType>::Tensor(const comm_type &comm, const Shape &shape)
-    : Mat(comm) {
+    : Mat(options_type::with_comm(comm)) {
   init(to_internal_shape(shape), shape.size() / 2);
 };
 
@@ -110,7 +110,7 @@ Tensor<MatrixType>::Tensor(const comm_type &comm, const Shape &shape)
 template <typename MatrixType>
 Tensor<MatrixType>::Tensor(const comm_type &comm, const Shape &shape,
                           const size_t upper_rank)
-    : Mat(comm) {
+    : Mat(options_type::with_comm(comm)) {
   init(to_internal_shape(shape), upper_rank);
 };
 
@@ -118,7 +118,7 @@ Tensor<MatrixType>::Tensor(const comm_type &comm, const Shape &shape,
 template <typename MatrixType>
 Tensor<MatrixType>::Tensor(const comm_type &comm, const internal::UShape &shape,
                           const size_t upper_rank, internal::normalized_t)
-    : Mat(comm) {
+    : Mat(options_type::with_comm(comm)) {
   init(shape, upper_rank);
 };
 //! \endcond
@@ -132,7 +132,7 @@ Tensor<MatrixType>::Tensor(const comm_type &comm, const internal::UShape &shape,
 template <typename MatrixType>
 Tensor<MatrixType>::Tensor(const comm_type &comm,
                           const Tensor<lapack::Matrix<value_type>> &t)
-    : Mat(comm) {
+    : Mat(options_type::with_comm(comm)) {
   init(t.internal_shape(), t.get_upper_rank());
   const size_t n = Mat.local_size();
   size_t idx;
@@ -154,7 +154,7 @@ Tensor<MatrixType>::Tensor(const comm_type &comm,
 */
 template <typename MatrixType>
 Tensor<MatrixType>::Tensor(const comm_type &comm, const std::vector<value_type> &v)
-    : Mat(comm) {
+    : Mat(options_type::with_comm(comm)) {
   init(internal::UShape(v.size()), 0);
   const size_t n = Mat.local_size();
   internal::UIndex idx;

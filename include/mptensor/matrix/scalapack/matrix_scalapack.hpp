@@ -45,11 +45,37 @@ namespace scalapack {
 //! \ingroup ScaLAPACK
 //! \{
 
+//! Matrix-level settings of a ScaLAPACK matrix.
+/*!
+  Holds the MPI communicator (default: \c MPI_COMM_WORLD). Build one from a
+  communicator with with_comm(); there is deliberately no constructor from a
+  communicator, so that a braced shape such as <tt>{3}</tt> can never be read
+  as options.
+*/
+class MatrixOptions {
+ public:
+  using comm_type = MPI_Comm;  //!< Communicator type.
+
+  MatrixOptions() = default;
+  //! Options with communicator \c comm.
+  static MatrixOptions with_comm(const comm_type& comm) {
+    MatrixOptions opts;
+    opts.comm_ = comm;
+    return opts;
+  }
+  //! The communicator.
+  const comm_type& comm() const { return comm_; }
+
+ private:
+  comm_type comm_ = MPI_COMM_WORLD;
+};
+
 template <typename C>
 class Matrix {
  public:
   using value_type = C;
   using comm_type  = MPI_Comm;
+  using options_type = MatrixOptions;
 
   template <typename D>
   using rebind = Matrix<D>;
@@ -58,12 +84,11 @@ class Matrix {
   constexpr static char* matrix_type_name = (char*)"ScaLAPACK";
 
   Matrix();
-  explicit Matrix(const MPI_Comm& comm);
-  Matrix(size_t n_row, size_t n_col);
-  Matrix(const MPI_Comm& comm, size_t n_row, size_t n_col);
+  explicit Matrix(const options_type& opts);
 
   void init(size_t n_row, size_t n_col);
 
+  const options_type& get_options() const;
   const MPI_Comm& get_comm() const;
   int get_comm_size() const;
   int get_comm_rank() const;
@@ -110,10 +135,10 @@ class Matrix {
   int n_col() const;
   const int* descriptor() const;
 
-  const Matrix transpose();
   void save_index(const std::string &filename) const;
 
  private:
+  options_type opts_;  //!< Options given to the constructor.
   BlacsGrid grid;
   std::vector<C> V;       // local strage
   std::vector<int> desc;  // descriptor

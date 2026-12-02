@@ -41,11 +41,35 @@ namespace lapack {
 //! \ingroup LAPACK
 //! \{
 
+//! Matrix-level settings of a LAPACK matrix.
+/*!
+  A LAPACK matrix is not distributed, so there is nothing to set. The class
+  exists so that generic code can be written for both backends.
+  Construct it with the default constructor or with_comm(); there is
+  deliberately no constructor from a communicator or an integer.
+*/
+class MatrixOptions {
+ public:
+  using comm_type = int;  //!< Dummy communicator type.
+
+  MatrixOptions() {}  // user-provided, so that this is not an aggregate
+  //! Accepts and ignores \c comm, as the LAPACK backend has no communicator.
+  static MatrixOptions with_comm(const comm_type& /* comm */) {
+    return MatrixOptions();
+  }
+  //! Always 0.
+  const comm_type& comm() const {
+    static const comm_type dummy = 0;
+    return dummy;
+  }
+};
+
 template <typename C>
 class Matrix {
  public:
   using value_type = C;
   using comm_type  = int;
+  using options_type = MatrixOptions;
 
   template <typename D>
   using rebind = Matrix<D>;
@@ -54,12 +78,11 @@ class Matrix {
   constexpr static char* matrix_type_name = (char*)"LAPACK";
 
   Matrix();
-  explicit Matrix(const comm_type& comm_dummy);
-  Matrix(size_t n_row, size_t n_col);
-  Matrix(const comm_type& comm_dummy, size_t n_row, size_t n_col);
+  explicit Matrix(const options_type& opts);
 
   void init(size_t n_row, size_t n_col);
 
+  const options_type& get_options() const;
   const comm_type& get_comm() const;
   int get_comm_size() const;
   int get_comm_rank() const;
@@ -105,10 +128,10 @@ class Matrix {
   int n_row() const;
   int n_col() const;
 
-  const Matrix transpose();
   void save_index(const std::string &filename) const;
 
  private:
+  options_type opts_;  //!< Options given to the constructor.
   std::vector<C> V;  //!< Local strage.
   int comm_;         //!< Dummy variable. It is always 0.
   int n_row_;        //!< The number of rows.
