@@ -7,6 +7,8 @@ target_sources(test_tensor PRIVATE eigh.cc)
 target_sources(test_tensor PRIVATE negative_index.cc)
 target_sources(test_tensor PRIVATE mpi_helpers.cc)
 target_sources(test_tensor PRIVATE eig.cc)
+target_sources(test_tensor PRIVATE constructors.cc sub_communicator.cc)
 target_link_libraries(test_tensor PRIVATE mptensor_gtest_main)
+target_compile_options(test_tensor PRIVATE -Werror=narrowing)
 
 mptensor_add_test(tensor/test_tensor test_tensor)

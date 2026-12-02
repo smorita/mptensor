@@ -92,14 +92,19 @@ class Tensor {
   //! \ingroup TensorConstructor
   //! \{
   Tensor();
-  explicit Tensor(const Shape &);
+  explicit Tensor(const Shape &shape);
+  explicit Tensor(const Shape &shape, size_t upper_rank);
+  explicit Tensor(const Shape &shape, const options_type &opts);
+  explicit Tensor(const Shape &shape, size_t upper_rank, const options_type &opts);
+  explicit Tensor(const options_type &opts);
+  explicit Tensor(const Tensor<lapack::Matrix<value_type>> &t, const options_type &opts);
+  //! \cond
+  Tensor(const options_type &, const internal::UShape &shape, size_t upper_rank,
+         internal::normalized_t);  // internal use: shape is already normalized
+  //! \endcond
   explicit Tensor(const comm_type &);
   Tensor(const comm_type &, const Shape &);
   Tensor(const comm_type &, const Shape &, size_t upper_rank);
-  //! \cond
-  Tensor(const comm_type &, const internal::UShape &shape, size_t upper_rank,
-         internal::normalized_t);  // internal use: shape is already normalized
-  //! \endcond
   Tensor(const comm_type &, const Tensor<lapack::Matrix<value_type>> &);
   Tensor(const comm_type &, const std::vector<value_type> &);
   //! \}
@@ -115,6 +120,7 @@ class Tensor {
   const MatrixType &get_matrix() const;
   MatrixType &get_matrix();
 
+  const options_type &get_matrix_options() const;
   const comm_type &get_comm() const;
   int get_comm_size() const;
   int get_comm_rank() const;

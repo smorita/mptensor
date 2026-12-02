@@ -62,7 +62,7 @@ bool check_square(const internal::UShape& shape, size_t urank);
 
 /* ---------- constructors ---------- */
 
-//! Default constructor of tensor.
+//! Default constructor: an empty tensor with default matrix options.
 /*!
   \note Communicator is set to MPI_COMM_WORLD or MPI_COMM_SELF depending on
   Matrix class.
@@ -72,67 +72,73 @@ Tensor<MatrixType>::Tensor() : Mat(), upper_rank(0), axes_map(){};
 
 //! Constructor of tensor.
 /*!
-  \param[in] shape Shape of tensor.
-  \note Communicator is set to MPI_COMM_WORLD or MPI_COMM_SELF depending on
-  Matrix class. \note Upper rank for matrix representation is set to \c rank/2.
+  \param[in] shape Shape of tensor, e.g. <tt>{2, 3}</tt>.
+  \note Default matrix options. Upper rank is set to \c rank/2.
 */
 template <typename MatrixType>
-Tensor<MatrixType>::Tensor(const Shape &shape) : Mat() {
-  init(to_internal_shape(shape), shape.size() / 2);
-};
+Tensor<MatrixType>::Tensor(const Shape &shape)
+    : Tensor(shape, shape.size() / 2, options_type()){};
 
 //! Constructor of tensor.
 /*!
-  \param[in] comm Communicator.
-*/
-template <typename MatrixType>
-Tensor<MatrixType>::Tensor(const comm_type &comm)
-    : Mat(options_type::with_comm(comm)), upper_rank(0), axes_map(){};
-
-//! Constructor of tensor.
-/*!
-  \param[in] comm Communicator.
-  \param[in] shape Shape of tensor.
-  \note Upper rank for matrix representation is set to \c rank/2.
-*/
-template <typename MatrixType>
-Tensor<MatrixType>::Tensor(const comm_type &comm, const Shape &shape)
-    : Mat(options_type::with_comm(comm)) {
-  init(to_internal_shape(shape), shape.size() / 2);
-};
-
-//! Constructor of tensor.
-/*!
-  \param[in] comm Communicator.
   \param[in] shape Shape of tensor.
   \param[in] upper_rank Upper rank for matrix representation.
+  \note Default matrix options.
 */
 template <typename MatrixType>
-Tensor<MatrixType>::Tensor(const comm_type &comm, const Shape &shape,
-                          const size_t upper_rank)
-    : Mat(options_type::with_comm(comm)) {
+Tensor<MatrixType>::Tensor(const Shape &shape, size_t upper_rank)
+    : Tensor(shape, upper_rank, options_type()){};
+
+//! Constructor of tensor.
+/*!
+  \param[in] shape Shape of tensor.
+  \param[in] opts Matrix options, e.g. <tt>T.get_matrix_options()</tt>.
+  \note Upper rank is set to \c rank/2.
+*/
+template <typename MatrixType>
+Tensor<MatrixType>::Tensor(const Shape &shape, const options_type &opts)
+    : Tensor(shape, shape.size() / 2, opts){};
+
+//! Constructor of tensor.
+/*!
+  \param[in] shape Shape of tensor.
+  \param[in] upper_rank Upper rank for matrix representation.
+  \param[in] opts Matrix options, e.g. <tt>T.get_matrix_options()</tt>.
+*/
+template <typename MatrixType>
+Tensor<MatrixType>::Tensor(const Shape &shape, size_t upper_rank,
+                           const options_type &opts)
+    : Mat(opts) {
   init(to_internal_shape(shape), upper_rank);
 };
 
+//! Constructor of an empty tensor.
+/*!
+  \param[in] opts Matrix options.
+*/
+template <typename MatrixType>
+Tensor<MatrixType>::Tensor(const options_type &opts)
+    : Mat(opts), upper_rank(0), axes_map(){};
+
 //! \cond
 template <typename MatrixType>
-Tensor<MatrixType>::Tensor(const comm_type &comm, const internal::UShape &shape,
-                          const size_t upper_rank, internal::normalized_t)
-    : Mat(options_type::with_comm(comm)) {
+Tensor<MatrixType>::Tensor(const options_type &opts, const internal::UShape &shape,
+                           const size_t upper_rank, internal::normalized_t)
+    : Mat(opts) {
   init(shape, upper_rank);
 };
 //! \endcond
 
 //! Constructor of tensor from non-distributed tensor.
 /*!
-  \param[in] comm Communicator.
-  \param[in] t Non-distributed tensor.
+  \param[in] t Non-distributed tensor. Shape and upper rank are taken from it.
+  \param[in] opts Matrix options.
   \attention It is assumed that all processes have the same data.
 */
 template <typename MatrixType>
-Tensor<MatrixType>::Tensor(const comm_type &comm,
-                          const Tensor<lapack::Matrix<value_type>> &t)
-    : Mat(options_type::with_comm(comm)) {
+Tensor<MatrixType>::Tensor(const Tensor<lapack::Matrix<value_type>> &t,
+                           const options_type &opts)
+    : Mat(opts) {
   init(t.internal_shape(), t.get_upper_rank());
   const size_t n = Mat.local_size();
   size_t idx;
@@ -145,6 +151,49 @@ Tensor<MatrixType>::Tensor(const comm_type &comm,
     Mat[i] = t[idx];
   }
 };
+
+//! Constructor of tensor.
+/*!
+  \param[in] comm Communicator.
+  \deprecated Use <tt>Tensor(options_type::with_comm(comm))</tt>.
+*/
+template <typename MatrixType>
+Tensor<MatrixType>::Tensor(const comm_type &comm)
+    : Tensor(options_type::with_comm(comm)){};
+
+//! Constructor of tensor.
+/*!
+  \param[in] comm Communicator.
+  \param[in] shape Shape of tensor.
+  \deprecated Use <tt>Tensor(shape, options_type::with_comm(comm))</tt>.
+*/
+template <typename MatrixType>
+Tensor<MatrixType>::Tensor(const comm_type &comm, const Shape &shape)
+    : Tensor(shape, options_type::with_comm(comm)){};
+
+//! Constructor of tensor.
+/*!
+  \param[in] comm Communicator.
+  \param[in] shape Shape of tensor.
+  \param[in] upper_rank Upper rank for matrix representation.
+  \deprecated Use <tt>Tensor(shape, upper_rank, options_type::with_comm(comm))</tt>.
+*/
+template <typename MatrixType>
+Tensor<MatrixType>::Tensor(const comm_type &comm, const Shape &shape,
+                           const size_t upper_rank)
+    : Tensor(shape, upper_rank, options_type::with_comm(comm)){};
+
+//! Constructor of tensor from non-distributed tensor.
+/*!
+  \param[in] comm Communicator.
+  \param[in] t Non-distributed tensor.
+  \attention It is assumed that all processes have the same data.
+  \deprecated Use <tt>Tensor(t, options_type::with_comm(comm))</tt>.
+*/
+template <typename MatrixType>
+Tensor<MatrixType>::Tensor(const comm_type &comm,
+                           const Tensor<lapack::Matrix<value_type>> &t)
+    : Tensor(t, options_type::with_comm(comm)){};
 
 //! Constructor of tensor from non-distributed vector.
 /*!
@@ -235,6 +284,13 @@ template <typename MatrixType>
 inline const typename Tensor<MatrixType>::comm_type &
 Tensor<MatrixType>::get_comm() const {
   return Mat.get_comm();
+};
+
+//! Matrix options, e.g. to create another tensor on the same communicator.
+template <typename MatrixType>
+inline const typename Tensor<MatrixType>::options_type &
+Tensor<MatrixType>::get_matrix_options() const {
+  return Mat.get_options();
 };
 
 //! Size of communicator
@@ -476,7 +532,6 @@ void Tensor<MatrixType>::print_info_mpi(std::ostream &out,
                                        const std::string &tag) const {
   const int mpisize = get_comm_size();
   const int mpirank = get_comm_rank();
-  const typename Tensor<MatrixType>::comm_type &comm = get_comm();
   Mat.barrier();
   for (int i = 0; i < mpisize; ++i) {
     if (i == mpirank) {
@@ -1132,7 +1187,7 @@ Tensor<MatrixType> transpose_impl(const Tensor<MatrixType> &T, const UAxes &axes
   }
 
   /* new tensor */
-  Tensor<MatrixType> T_new(T.get_comm(), dim_new, urank_new, normalized);
+  Tensor<MatrixType> T_new(T.get_matrix_options(), dim_new, urank_new, normalized);
 
   /* create lists of local position and destination rank */
   const size_t local_size = T.local_size();
@@ -1202,7 +1257,7 @@ Tensor<MatrixType> reshape_impl(const Tensor<MatrixType> &T, const UShape &shape
   const size_t rank_new = shape_new.size();
 
   /* initialize new tensor */
-  Tensor<MatrixType> T_new(T.get_comm(), shape_new, shape_new.size() / 2,
+  Tensor<MatrixType> T_new(T.get_matrix_options(), shape_new, shape_new.size() / 2,
                            normalized);
 
   /* create lists of local position and destination rank */
@@ -1276,7 +1331,7 @@ Tensor<MatrixType> slice(const Tensor<MatrixType> &T, std::ptrdiff_t n_axes,
   shape_new[ax] = end - begin;
 
   /* initialize new tensor */
-  Tensor<MatrixType> T_new(T.get_comm(), shape_new, shape_new.size() / 2,
+  Tensor<MatrixType> T_new(T.get_matrix_options(), shape_new, shape_new.size() / 2,
                            internal::normalized);
 
   /* create lists of local position and destination rank */
@@ -1346,7 +1401,7 @@ Tensor<MatrixType> slice(const Tensor<MatrixType> &T, const Index &index_begin,
   for (size_t r = 0; r < rank; ++r) shape_new[r] = end[r] - begin[r];
 
   /* initialize new tensor */
-  Tensor<MatrixType> T_new(T.get_comm(), shape_new, shape_new.size() / 2,
+  Tensor<MatrixType> T_new(T.get_matrix_options(), shape_new, shape_new.size() / 2,
                            internal::normalized);
 
   /* create lists of local position and destination rank */
@@ -1414,7 +1469,7 @@ Tensor<MatrixType> extend(const Tensor<MatrixType> &T, const Shape &shape_new) {
   assert(debug::check_extend(T.internal_shape(), ushape));
 
   /* initialize new tensor */
-  Tensor<MatrixType> T_new(T.get_comm(), ushape, ushape.size() / 2,
+  Tensor<MatrixType> T_new(T.get_matrix_options(), ushape, ushape.size() / 2,
                            internal::normalized);
 
   /* create lists of local position and destination rank */
@@ -1599,7 +1654,7 @@ Tensor<MatrixType> contract(const Tensor<MatrixType> &T, const Axes &axes_1,
   }
 
   /* initialize new tensor */
-  Tensor<MatrixType> T_new(T.get_comm(), shape_new, shape_new.size() / 2,
+  Tensor<MatrixType> T_new(T.get_matrix_options(), shape_new, shape_new.size() / 2,
                            internal::normalized);
 
   /* create lists of local position and destination rank */
@@ -1716,7 +1771,7 @@ Tensor<MatrixType> tensordot(const Tensor<MatrixType> &a,
     assert(shape_a[ax_a[i]] == shape_b[ax_b[i]]);
   }
 
-  const typename Tensor<MatrixType>::comm_type &comm = a.get_comm();
+  const typename Tensor<MatrixType>::options_type &opts = a.get_matrix_options();
 
   internal::UShape shape_c;
   const size_t rank_row_c = a.rank() - ax_a.size();
@@ -1761,7 +1816,7 @@ Tensor<MatrixType> tensordot(const Tensor<MatrixType> &a,
       shape_c[i + rank_row_c] = shape_b[v[i + rank_row]];
   }
 
-  Tensor<MatrixType> c(comm, shape_c, rank_row_c, internal::normalized);
+  Tensor<MatrixType> c(opts, shape_c, rank_row_c, internal::normalized);
   matrix_product(internal::transpose_impl(a, trans_axes_a, urank_a).get_matrix(),
                  internal::transpose_impl(b, trans_axes_b, urank_b).get_matrix(),
                  c.get_matrix());
@@ -1904,8 +1959,8 @@ int svd(const Tensor<MatrixType> &a, const Axes &axes_row, const Axes &axes_col,
   size_t urank_u = urank;
   size_t urank_vt = 1;
 
-  u = Tensor<MatrixType>(a.get_comm(), shape_u, urank_u, internal::normalized);
-  vt = Tensor<MatrixType>(a.get_comm(), shape_vt, urank_vt, internal::normalized);
+  u = Tensor<MatrixType>(a.get_matrix_options(), shape_u, urank_u, internal::normalized);
+  vt = Tensor<MatrixType>(a.get_matrix_options(), shape_vt, urank_vt, internal::normalized);
   s.resize(size);
 
   int info;
@@ -2104,7 +2159,7 @@ int qr(const Tensor<MatrixType> &a, const Axes &axes_row, const Axes &axes_col,
   // rank-2 tensors (matrices)
   Tensor<MatrixType> mat_q =
       internal::reshape_impl(internal::transpose_impl(a, axes, urank), internal::UShape(d_row, d_col));
-  Tensor<MatrixType> mat_r(mat_q.get_comm(), mat_q.internal_shape(), 1, internal::normalized);
+  Tensor<MatrixType> mat_r(mat_q.get_matrix_options(), mat_q.internal_shape(), 1, internal::normalized);
 
   // QR decomposition. Elements of mat_q change from a to q.
   int info;
@@ -2156,7 +2211,7 @@ int eigh(const Tensor<MatrixType> &a, std::vector<double> &w,
 
   size_t n = shape[0];
   w.resize(n);
-  z = Tensor<MatrixType>(a.get_comm(), internal::UShape(n, n), 1, internal::normalized);
+  z = Tensor<MatrixType>(a.get_matrix_options(), internal::UShape(n, n), 1, internal::normalized);
 
   int info;
   info = matrix_eigh(a_t.get_matrix(), w, z.get_matrix());
@@ -2237,7 +2292,7 @@ int eigh(const Tensor<MatrixType> &a, const Axes &axes_row, const Axes &axes_col
   for (size_t i = 0; i < urank; ++i) shape_z[i] = shape[i];
   shape_z[urank] = size;
 
-  z = Tensor<MatrixType>(a.get_comm(), shape_z, urank, internal::normalized);
+  z = Tensor<MatrixType>(a.get_matrix_options(), shape_z, urank, internal::normalized);
   w.resize(size);
 
   int info;
@@ -2359,7 +2414,7 @@ int eigh(const Tensor<MatrixType> &a, const Axes &axes_row_a,
   for (size_t i = urank_a; i < rank_a; ++i) shape_z[i - urank_a] = shape_a[i];
   shape_z[rank_a - urank_a] = size;
 
-  z = Tensor<MatrixType>(a.get_comm(), shape_z, urank_a, internal::normalized);
+  z = Tensor<MatrixType>(a.get_matrix_options(), shape_z, urank_a, internal::normalized);
   w.resize(size);
 
   int info;
@@ -2389,14 +2444,14 @@ int eig(const Tensor<MatrixType> &a, std::vector<complex> &w,
   size_t n = shape[0];
   w.resize(n);
 
-  // A LAPACK tensor has only a dummy communicator; MPI_Comm may not convert to it.
-  Tensor<lapack::Matrix<complex>> z_t(lapack::Matrix<complex>::comm_type{}, internal::UShape(n, n), 1,
+  // A LAPACK tensor has no communicator: use the default LAPACK options.
+  Tensor<lapack::Matrix<complex>> z_t(lapack::Matrix<complex>::options_type(), internal::UShape(n, n), 1,
                                       internal::normalized);
 
   int info;
   info = matrix_eig(a_t.get_matrix(), w, z_t.get_matrix());
 
-  z = typename Tensor<MatrixType>::template rebind<complex>(a.get_comm(), z_t);
+  z = typename Tensor<MatrixType>::template rebind<complex>(z_t, a.get_matrix_options());
 
   return info;
 };
@@ -2474,8 +2529,8 @@ int eig(const Tensor<MatrixType> &a, const Axes &axes_row, const Axes &axes_col,
   for (size_t i = 0; i < urank; ++i) shape_z[i] = shape[i];
   shape_z[urank] = size;
 
-  // A LAPACK tensor has only a dummy communicator; MPI_Comm may not convert to it.
-  Tensor<lapack::Matrix<complex>> z_t(lapack::Matrix<complex>::comm_type{}, shape_z, urank,
+  // A LAPACK tensor has no communicator: use the default LAPACK options.
+  Tensor<lapack::Matrix<complex>> z_t(lapack::Matrix<complex>::options_type(), shape_z, urank,
                                       internal::normalized);
 
   w.resize(size);
@@ -2483,7 +2538,7 @@ int eig(const Tensor<MatrixType> &a, const Axes &axes_row, const Axes &axes_col,
   int info;
   info = matrix_eig(a_t.get_matrix(), w, z_t.get_matrix());
 
-  z = typename Tensor<MatrixType>::template rebind<complex>(a.get_comm(), z_t);
+  z = typename Tensor<MatrixType>::template rebind<complex>(z_t, a.get_matrix_options());
 
   return info;
 };

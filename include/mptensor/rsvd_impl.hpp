@@ -108,7 +108,7 @@ int rsvd(const Tensor<MatrixType> &a, const Axes &axes_row, const Axes &axes_col
     shape_omega[rank_col] = target_rank + oversamp;
 
     // Tensor<Matrix,C> omega = random_tensor<C>(a.get_comm(), shape_omega);
-    Tensor<MatrixType> omega(a.get_comm(), shape_omega, rank_col, internal::normalized);
+    Tensor<MatrixType> omega(a.get_matrix_options(), shape_omega, rank_col, internal::normalized);
     random_tensor::fill(omega);
 
     Tensor<MatrixType> r;
@@ -172,7 +172,7 @@ int rsvd(Func1 &multiply_row, Func2 &multiply_col, const Shape &shape_row,
     shape_omega.resize(rank_col + 1);
     shape_omega[rank_col] = target_rank + oversamp;
 
-    Tensor<MatrixType> omega(u.get_comm(), shape_omega, rank_col, internal::normalized);
+    Tensor<MatrixType> omega(u.get_matrix_options(), shape_omega, rank_col, internal::normalized);
     random_tensor::fill(omega);
 
     Tensor<MatrixType> r;
