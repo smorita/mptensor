@@ -100,14 +100,17 @@ class Tensor {
   explicit Tensor(const options_type &opts);
   explicit Tensor(const Tensor<lapack::Matrix<value_type>> &t, const options_type &opts);
   //! \cond
-  Tensor(const options_type &, const internal::UShape &shape, size_t upper_rank,
+  explicit Tensor(const options_type &, const internal::UShape &shape, size_t upper_rank,
          internal::normalized_t);  // internal use: shape is already normalized
   //! \endcond
-  explicit Tensor(const comm_type &);
-  Tensor(const comm_type &, const Shape &);
-  Tensor(const comm_type &, const Shape &, size_t upper_rank);
-  Tensor(const comm_type &, const Tensor<lapack::Matrix<value_type>> &);
-  Tensor(const comm_type &, const std::vector<value_type> &);
+  [[deprecated("use Tensor(shape, options_type::with_comm(comm))")]]
+  explicit Tensor(const comm_type &, const Shape &);
+  [[deprecated("use Tensor(shape, upper_rank, options_type::with_comm(comm))")]]
+  explicit Tensor(const comm_type &, const Shape &, size_t upper_rank);
+  [[deprecated("use Tensor(t, options_type::with_comm(comm))")]]
+  explicit Tensor(const comm_type &, const Tensor<lapack::Matrix<value_type>> &);
+  [[deprecated("use from_vector<Tensor>(v, options_type::with_comm(comm))")]]
+  explicit Tensor(const comm_type &, const std::vector<value_type> &);
   //! \}
 
   Shape shape() const;

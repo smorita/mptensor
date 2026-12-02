@@ -64,8 +64,8 @@ ptensor test_tensor(size_t n) {
   }
   ptensor U1, U2;
   {
-    ptensor o1(comm, Shape(n + 2, n, n * n), 2);
-    ptensor o2(comm, Shape(n + 3, n + 1, n * n), 2);
+    ptensor o1(Shape(n + 2, n, n * n), 2, ptensor::options_type::with_comm(comm));
+    ptensor o2(Shape(n + 3, n + 1, n * n), 2, ptensor::options_type::with_comm(comm));
     random_tensor::fill(o1);
     random_tensor::fill(o2);
     ptensor r;

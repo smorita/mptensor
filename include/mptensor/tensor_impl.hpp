@@ -155,15 +155,6 @@ Tensor<MatrixType>::Tensor(const Tensor<lapack::Matrix<value_type>> &t,
 //! Constructor of tensor.
 /*!
   \param[in] comm Communicator.
-  \deprecated Use <tt>Tensor(options_type::with_comm(comm))</tt>.
-*/
-template <typename MatrixType>
-Tensor<MatrixType>::Tensor(const comm_type &comm)
-    : Tensor(options_type::with_comm(comm)){};
-
-//! Constructor of tensor.
-/*!
-  \param[in] comm Communicator.
   \param[in] shape Shape of tensor.
   \deprecated Use <tt>Tensor(shape, options_type::with_comm(comm))</tt>.
 */

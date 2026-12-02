@@ -18,7 +18,8 @@ TYPED_TEST(CommWorld, MatchesDefaultTensorCommunicator) {
 }
 
 TYPED_TEST(CommWorld, ConstructsATensorOnAllProcesses) {
-  const TypeParam A(mpi::comm_world(), Shape(2, 3));
+  const TypeParam A(Shape(2, 3),
+                    TypeParam::options_type::with_comm(mpi::comm_world()));
   EXPECT_EQ(A.get_comm_size(), world_size());
   EXPECT_EQ(A.shape(), Shape(2, 3));
 }
