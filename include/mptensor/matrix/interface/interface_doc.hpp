@@ -60,6 +60,7 @@ class Matrix;
 
 //! Constructor of a size-zero matrix.
 /*!
+  Same as <tt>Matrix(options_type())</tt>.
   \note MPI communicator is set to MPI_COMM_WORLD or MPI_COMM_SELF.
 */
 template <typename C>
@@ -67,28 +68,20 @@ Matrix<C>::Matrix<C>();
 
 //! Constructor of a size-zero matrix.
 /*!
-  \param[in] comm MPI communicator.
+  \param[in] opts Matrix options, e.g. built with
+  <tt>options_type::with_comm(comm)</tt>.
+  \note The size is set later with init().
 */
 template <typename C>
-explicit Matrix<C>::Matrix<C>(const comm_type& comm);
+explicit Matrix<C>::Matrix<C>(const options_type& opts);
 
-//! Constructor of a (n_row, n_col) matrix.
+//! Return the options given to the constructor.
 /*!
-  \param[in] n_row size of row.
-  \param[in] n_col size of column.
-  \note MPI communicator is set to MPI_COMM_WORLD or MPI_COMM_SELF.
+  \return Matrix options. Its communicator is the one passed by the user,
+  even if get_comm() returns a duplicate created for the BLACS grid.
 */
 template <typename C>
-Matrix<C>::Matrix<C>(size_t n_row, size_t n_col);
-
-//! Constructor of a (n_row, n_col) matrix.
-/*!
-  \param[in] comm  MPI communicator.
-  \param[in] n_row size of row.
-  \param[in] n_col size of column.
-*/
-template <typename C>
-Matrix<C>::Matrix<C>(const comm_type& comm, size_t n_row, size_t n_col);
+const typename Matrix<C>::options_type& Matrix<C>::get_options() const;
 
 //! Const array subscript operator.
 /*!

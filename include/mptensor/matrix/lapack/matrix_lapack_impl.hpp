@@ -62,35 +62,20 @@ Matrix<C>::Matrix() {
 
 //! Constructor.
 /*!
-  \param comm_dummy Dummy argument. It is always ignored.
+  \param opts Matrix options. The size of matrix is set to 0 times 0.
 */
 template <typename C>
-Matrix<C>::Matrix(const comm_type& comm_dummy) {
+Matrix<C>::Matrix(const options_type& opts) : opts_(opts) {
   init(0, 0);
 };
 
-//! Constructor.
-/*!
-  \param n_row The number of rows.
-  \param n_col The number of columns.
-*/
-template <typename C>
-Matrix<C>::Matrix(size_t n_row, size_t n_col) {
-  init(n_row, n_col);
-};
-
-//! Constructor.
-/*!
-  \param comm_dummy Dummy argument. It is always ignored.
-  \param n_row The number of rows.
-  \param n_col The number of columns.
-*/
-template <typename C>
-Matrix<C>::Matrix(const comm_type& comm_dummy, size_t n_row, size_t n_col) {
-  init(n_row, n_col);
-};
-
 /* ---------- member functions ---------- */
+//! Options given to the constructor.
+template <typename C>
+inline const typename Matrix<C>::options_type& Matrix<C>::get_options() const {
+  return opts_;
+}
+
 template <typename C>
 inline const C& Matrix<C>::operator[](size_t i) const {
   return V[i];
@@ -248,21 +233,6 @@ Matrix<C>& Matrix<C>::map(UnaryOperation op) {
   return *this;
 };
 
-template <typename C>
-const Matrix<C> Matrix<C>::transpose() {
-  /* new matrix */
-  Matrix<C> M_new(get_comm(), n_col(), n_row());
-
-  size_t g_col, g_row, i_new;
-  for (size_t i = 0; i < local_size(); i++) {
-    global_index(i, g_row, g_col);
-    M_new.local_index(g_col, g_row, i_new);
-
-    M_new[i_new] = V[i];
-  }
-
-  return M_new;
-}
 
 template <typename C>
 inline std::vector<C> Matrix<C>::flatten() {

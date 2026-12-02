@@ -10,7 +10,7 @@ int main(int argc, char** argv) {
   using namespace mptensor;
   mpi::initialize(argc, argv);
 
-  const DTensor A(mpi::comm_world(), Shape(2, 3, 4));
+  const DTensor A(Shape(2, 3, 4), DTensor::options_type::with_comm(mpi::comm_world()));
   const bool ok =
       (A.shape() == Shape(2, 3, 4)) && (A.get_comm_size() == mpi::size);
 

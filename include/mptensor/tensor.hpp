@@ -33,6 +33,7 @@
 #include <cassert>
 #include <iostream>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "mptensor/complex.hpp"
@@ -67,6 +68,26 @@ template <typename MatrixType>
 Tensor<MatrixType> reshape_impl(const Tensor<MatrixType> &a, const UShape &shape_new);
 }  // namespace internal
 
+//! \ingroup TensorConstructor
+//! Upper rank given to a Tensor constructor, e.g. <tt>Tensor({2, 3, 4}, UpperRank(1))</tt>.
+/*!
+  The upper rank is the number of leading axes that form the rows of the
+  matrix representation; it is a layout hint and does not change values.
+  The constructor is explicit, so a plain integer (or an integer
+  communicator, as in the slip <tt>Tensor(shape, comm)</tt>) is never taken
+  as an upper rank.
+  \throw std::out_of_range if the value is negative.
+*/
+class UpperRank {
+ public:
+  template <typename I, typename = std::enable_if_t<internal::is_index_value_v<I>>>
+  explicit UpperRank(I n) : value_(internal::checked_index_cast<size_t>(n)) {}
+  size_t value() const { return value_; }
+
+ private:
+  size_t value_;
+};
+
 /* Class definition */
 //! Tensor class. The main object of mptensor.
 /*!
@@ -84,6 +105,7 @@ class Tensor {
   using value_type  = typename MatrixType::value_type;  //!< \c double or \c complex
   using matrix_type = MatrixType;                       //!< type of Matrix class
   using comm_type   = typename MatrixType::comm_type;   //!< type of communicator. \c MPI_Comm or \c int.
+  using options_type = typename MatrixType::options_type;  //!< matrix-level settings (e.g. the communicator).
 
   template <typename D>
   using rebind = Tensor<typename MatrixType::template rebind<D>>;  //!< Tensor with scalar type replaced by \c D.
@@ -91,16 +113,24 @@ class Tensor {
   //! \ingroup TensorConstructor
   //! \{
   Tensor();
-  explicit Tensor(const Shape &);
-  explicit Tensor(const comm_type &);
-  Tensor(const comm_type &, const Shape &);
-  Tensor(const comm_type &, const Shape &, size_t upper_rank);
+  explicit Tensor(const Shape &shape);
+  explicit Tensor(const Shape &shape, UpperRank upper_rank);
+  explicit Tensor(const Shape &shape, const options_type &opts);
+  explicit Tensor(const Shape &shape, UpperRank upper_rank, const options_type &opts);
+  explicit Tensor(const options_type &opts);
+  explicit Tensor(const Tensor<lapack::Matrix<value_type>> &t, const options_type &opts);
   //! \cond
-  Tensor(const comm_type &, const internal::UShape &shape, size_t upper_rank,
+  explicit Tensor(const options_type &, const internal::UShape &shape, size_t upper_rank,
          internal::normalized_t);  // internal use: shape is already normalized
   //! \endcond
-  Tensor(const comm_type &, const Tensor<lapack::Matrix<value_type>> &);
-  Tensor(const comm_type &, const std::vector<value_type> &);
+  [[deprecated("use Tensor(shape, options_type::with_comm(comm))")]]
+  explicit Tensor(const comm_type &, const Shape &);
+  [[deprecated("use Tensor(shape, UpperRank(upper_rank), options_type::with_comm(comm))")]]
+  explicit Tensor(const comm_type &, const Shape &, size_t upper_rank);
+  [[deprecated("use Tensor(t, options_type::with_comm(comm))")]]
+  explicit Tensor(const comm_type &, const Tensor<lapack::Matrix<value_type>> &);
+  [[deprecated("use from_vector<Tensor>(v, options_type::with_comm(comm))")]]
+  explicit Tensor(const comm_type &, const std::vector<value_type> &);
   //! \}
 
   Shape shape() const;
@@ -114,6 +144,7 @@ class Tensor {
   const MatrixType &get_matrix() const;
   MatrixType &get_matrix();
 
+  const options_type &get_matrix_options() const;
   const comm_type &get_comm() const;
   int get_comm_size() const;
   int get_comm_rank() const;
@@ -209,6 +240,53 @@ class Tensor {
   void save_ver_0_2(const char *filename) const;
   void load_ver_0_2(const char *filename);
 };
+
+/* Creation helpers */
+namespace internal {
+//! \ingroup Internal
+//! Result type of the *_like helpers: \c Tensor<MatrixType>, or its rebind<D>.
+template <typename D, typename MatrixType>
+struct like {
+  using type = typename Tensor<MatrixType>::template rebind<D>;
+};
+template <typename MatrixType>
+struct like<void, MatrixType> {
+  using type = Tensor<MatrixType>;
+};
+//! \ingroup Internal
+template <typename D, typename MatrixType>
+using like_t = typename like<D, MatrixType>::type;
+}  // namespace internal
+
+//! \ingroup TensorConstructor
+//! \{
+template <typename D = void, typename MatrixType>
+internal::like_t<D, MatrixType> zeros_like(const Tensor<MatrixType> &t);
+template <typename D = void, typename MatrixType>
+internal::like_t<D, MatrixType> zeros_like(const Tensor<MatrixType> &t,
+                                           const Shape &shape);
+template <typename D = void, typename MatrixType>
+internal::like_t<D, MatrixType> ones_like(const Tensor<MatrixType> &t);
+template <typename D = void, typename MatrixType>
+internal::like_t<D, MatrixType> ones_like(const Tensor<MatrixType> &t,
+                                          const Shape &shape);
+template <typename D = void, typename MatrixType, typename V>
+internal::like_t<D, MatrixType> full_like(const Tensor<MatrixType> &t,
+                                          const V &value);
+template <typename D = void, typename MatrixType, typename V>
+internal::like_t<D, MatrixType> full_like(const Tensor<MatrixType> &t,
+                                          const V &value, const Shape &shape);
+
+template <typename TensorType, typename U,
+          typename = std::enable_if_t<
+              !std::is_same_v<U, typename TensorType::value_type> &&
+              std::is_convertible_v<U, typename TensorType::value_type>>>
+TensorType from_vector(const std::vector<U> &v,
+                       const typename TensorType::options_type &opts = {});
+template <typename TensorType>
+TensorType from_vector(const std::vector<typename TensorType::value_type> &v,
+                       const typename TensorType::options_type &opts = {});
+//! \}
 
 /* Operations */
 //! \ingroup ShapeChange

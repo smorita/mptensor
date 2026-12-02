@@ -7,6 +7,8 @@
 #include <gtest/gtest.h>
 #include <mptensor/index.hpp>
 
+#include "detect.hpp"
+
 namespace {
 
 using SIndex = mptensor::BasicIndex<std::ptrdiff_t>;
@@ -38,6 +40,7 @@ TEST(BasicIndex, SingleArgumentIsLengthOne) {
   EXPECT_EQ(a, b);
 }
 
+// Index/Axes only: Shape is explicit from one integer (ShapeType.NotImplicitFromOneInteger).
 TEST(BasicIndex, ImplicitConversionFromInteger) {
   const SIndex a = 2;
   ASSERT_EQ(a.size(), 1u);
@@ -70,6 +73,7 @@ TEST(BasicIndex, FromVector) {
 
 enum UnscopedAxis { kAxis0, kAxis1, kAxis2 };
 
+// Index/Axes only: Shape is explicit from one integer (ShapeType.NotImplicitFromOneInteger).
 TEST(BasicIndex, AcceptsUnscopedEnums) {
   const SIndex idx(kAxis2, kAxis0);
   EXPECT_EQ(idx, SIndex(2, 0));
@@ -165,5 +169,34 @@ TEST(BasicIndex, DeprecatedInverseMatchesInversePermutation) {
 #if defined(__GNUC__)
 #pragma GCC diagnostic pop
 #endif
+
+TEST(IndexValue, BracedListAcceptsMixedIntegerTypes) {
+  const std::size_t n = 2;
+  const int m = 3;
+  const std::ptrdiff_t k = -1;
+  const SIndex a{n, m, k};
+  EXPECT_EQ(a, SIndex(2, 3, -1));
+  const UIndex u{n, m};
+  EXPECT_EQ(u, UIndex(2, 3));
+}
+
+TEST(IndexValue, BracedListAcceptsUnscopedEnums) {
+  enum { kTwo = 2 };
+  EXPECT_EQ((SIndex{kTwo, 0}), SIndex(2, 0));
+}
+
+TEST(IndexValue, OutOfRangeThrows) {
+  const std::size_t huge = std::numeric_limits<std::size_t>::max();
+  EXPECT_THROW((SIndex{huge}), std::out_of_range);
+  const int negative = -1;
+  EXPECT_THROW((UIndex{negative}), std::out_of_range);
+}
+
+MPTENSOR_TEST_COMPILES(BracesWithDouble, T{2.5, 2})
+
+TEST(IndexValue, FloatingPointDoesNotCompile) {
+  static_assert(!BracesWithDouble<SIndex>::value);
+  static_assert(BracesWithDouble<std::vector<double>>::value);  // the idiom works
+}
 
 }  // namespace
