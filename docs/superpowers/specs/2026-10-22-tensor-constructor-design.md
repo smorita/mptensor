@@ -47,8 +47,8 @@ communicator is the rare path.
 
 ### Goals
 
-- `Tensor({2, 3})`, `Tensor({N, M}, upper_rank)`, `Tensor({N, M}, opts)` and
-  `Tensor({N, M}, upper_rank, opts)` resolve as intended for any mix of integer
+- `Tensor({2, 3})`, `Tensor({N, M}, UpperRank(k))`, `Tensor({N, M}, opts)` and
+  `Tensor({N, M}, UpperRank(k), opts)` resolve as intended for any mix of integer
   types, with GCC and clang-based compilers, with and without MPI.
 - Matrix-level settings (currently only the communicator) travel in a
   per-backend `MatrixOptions` type. `Tensor` and `Matrix` exchange this type
@@ -180,15 +180,26 @@ New:
 ```cpp
 Tensor();
 explicit Tensor(const Shape& shape);
-explicit Tensor(const Shape& shape, size_t upper_rank);
+explicit Tensor(const Shape& shape, UpperRank upper_rank);
 explicit Tensor(const Shape& shape, const options_type& opts);
-explicit Tensor(const Shape& shape, size_t upper_rank, const options_type& opts);
+explicit Tensor(const Shape& shape, UpperRank upper_rank, const options_type& opts);
 explicit Tensor(const options_type& opts);                    // empty tensor
 explicit Tensor(const Tensor<lapack::Matrix<value_type>>& t,  // distribute a
                 const options_type& opts);                    // local tensor
 ```
 
 - When `upper_rank` is omitted it is `rank / 2`, as today.
+- `upper_rank` is passed as `mptensor::UpperRank`, a small type with an
+  **explicit** constructor from any integer type (checked with
+  `internal::checked_index_cast<size_t>`, so a negative value throws
+  `std::out_of_range`) and `size_t value() const`. A plain integer is not
+  accepted, so the migration slip `Tensor(shape, comm)` fails to compile on
+  every platform instead of being read as `upper_rank = comm` where
+  `MPI_Comm` is an integer. `upper_rank > shape.size()` throws
+  `std::invalid_argument`.
+- Only the constructors use `UpperRank`. `get_upper_rank()` still returns
+  `size_t`, and `transpose(a, axes, urank_new)` keeps its `size_t` argument.
+  The deprecated `Tensor(comm, shape, size_t)` keeps `size_t` as well.
 - `Tensor(const options_type&)` replaces `Tensor(comm)`.
 - `Tensor(t, opts)` keeps today's semantics of `Tensor(comm, t)`: shape and
   `upper_rank` come from `t`, and every process is assumed to hold the same
@@ -202,7 +213,7 @@ forwards to the new form via `options_type::with_comm(comm)`:
 | Deprecated | Replacement named in the message |
 |---|---|
 | `Tensor(const comm_type&, const Shape&)` | `Tensor(shape, opts)` |
-| `Tensor(const comm_type&, const Shape&, size_t)` | `Tensor(shape, upper_rank, opts)` |
+| `Tensor(const comm_type&, const Shape&, size_t)` | `Tensor(shape, UpperRank(upper_rank), opts)` |
 | `Tensor(const comm_type&, const Tensor<lapack::Matrix<value_type>>&)` | `Tensor(t, opts)` |
 | `Tensor(const comm_type&, const std::vector<value_type>&)` | `from_vector` |
 
@@ -364,10 +375,11 @@ is an `options_type`.
 |---|---|
 | `Tensor({3})` | `Tensor(Shape)` |
 | `Tensor({2, 3})` | `Tensor(Shape)` |
-| `Tensor({4}, 1)` | `Tensor(Shape, upper_rank)` |
-| `Tensor({N}, ur)`, `Tensor({N, M}, 1)` | `Tensor(Shape, upper_rank)`, no narrowing diagnostic |
+| `Tensor({4}, UpperRank(1))` | `Tensor(Shape, UpperRank)` |
+| `Tensor({N}, UpperRank(ur))`, `Tensor({N, M}, UpperRank(1))` | `Tensor(Shape, UpperRank)`, no narrowing diagnostic |
 | `Tensor({N, M}, opts)` | `Tensor(Shape, opts)` |
-| `Tensor({N, M}, 1, opts)` | `Tensor(Shape, upper_rank, opts)` |
+| `Tensor({N, M}, UpperRank(1), opts)` | `Tensor(Shape, UpperRank, opts)` |
+| `Tensor({N, M}, 1)`, `Tensor(Shape(2, 3), comm)` | **does not compile** |
 | `Tensor(opts)` | `Tensor(opts)` |
 | `Tensor(lapack_tensor, opts)` | distribute constructor |
 | `Tensor(comm, Shape(2, 3))` | deprecated constructor, warning |

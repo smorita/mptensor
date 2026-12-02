@@ -23,7 +23,7 @@ class CreationHelpers : public ::testing::Test {};
 TYPED_TEST_SUITE(CreationHelpers, TensorTypes, TensorTypeNames);
 
 TYPED_TEST(CreationHelpers, ZerosLikeInheritsEverything) {
-  TypeParam A(Shape(2, 3, 4), 2);
+  TypeParam A(Shape(2, 3, 4), UpperRank(2));
   A = 5.0;
   const auto Z = zeros_like(A);
   static_assert(std::is_same_v<std::decay_t<decltype(Z)>, TypeParam>);
@@ -34,7 +34,7 @@ TYPED_TEST(CreationHelpers, ZerosLikeInheritsEverything) {
 }
 
 TYPED_TEST(CreationHelpers, OnesLikeWithShape) {
-  const TypeParam A(Shape(2, 3, 4), 1);
+  const TypeParam A(Shape(2, 3, 4), UpperRank(1));
   const auto O = ones_like(A, Shape(5, 6, 7, 8));
   EXPECT_EQ(O.shape(), Shape(5, 6, 7, 8));
   EXPECT_EQ(O.get_upper_rank(), 2u);
@@ -65,7 +65,7 @@ TYPED_TEST(CreationHelpers, FullLikeValue) {
 }
 
 TYPED_TEST(CreationHelpers, ZerosLikeOfTransposedTensor) {
-  const TypeParam A(Shape(2, 3, 4), 1);
+  const TypeParam A(Shape(2, 3, 4), UpperRank(1));
   const TypeParam T = transpose(A, Axes(2, 0, 1));
   const auto Z = zeros_like(T);
   EXPECT_EQ(Z.shape(), Shape(4, 2, 3));

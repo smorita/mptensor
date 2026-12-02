@@ -23,7 +23,7 @@ TYPED_TEST(DeprecatedConstructors, MatchNewForms) {
   const auto comm = mpi::comm_world();
 
   const TypeParam a(comm, Shape(2, 3, 4), 2);
-  const TypeParam b(Shape(2, 3, 4), 2, O::with_comm(comm));
+  const TypeParam b(Shape(2, 3, 4), UpperRank(2), O::with_comm(comm));
   EXPECT_EQ(a.shape(), b.shape());
   EXPECT_EQ(a.get_upper_rank(), b.get_upper_rank());
   EXPECT_EQ(a.get_comm(), b.get_comm());

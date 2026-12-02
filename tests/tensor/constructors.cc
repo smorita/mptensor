@@ -24,7 +24,7 @@ TYPED_TEST(NewConstructors, ShapeOnly) {
 }
 
 TYPED_TEST(NewConstructors, ShapeUpperRank) {
-  const TypeParam A(Shape(2, 3, 4), 2);
+  const TypeParam A(Shape(2, 3, 4), UpperRank(2));
   EXPECT_EQ(A.shape(), Shape(2, 3, 4));
   EXPECT_EQ(A.get_upper_rank(), 2u);
 }
@@ -37,7 +37,7 @@ TYPED_TEST(NewConstructors, ShapeOptions) {
 }
 
 TYPED_TEST(NewConstructors, ShapeUpperRankOptions) {
-  const TypeParam A(Shape(2, 3, 4), 2, this->opts);
+  const TypeParam A(Shape(2, 3, 4), UpperRank(2), this->opts);
   EXPECT_EQ(A.shape(), Shape(2, 3, 4));
   EXPECT_EQ(A.get_upper_rank(), 2u);
   EXPECT_EQ(A.get_matrix_options().comm(), this->opts.comm());
@@ -51,7 +51,7 @@ TYPED_TEST(NewConstructors, OptionsOnly) {
 
 TYPED_TEST(NewConstructors, DistributeLocalTensor) {
   using T = typename TypeParam::value_type;
-  Tensor<lapack::Matrix<T>> t(Shape(3, 4), 1);
+  Tensor<lapack::Matrix<T>> t(Shape(3, 4), UpperRank(1));
   fill_tensor(t, func2_1<T>);
   const TypeParam A(t, this->opts);
   EXPECT_EQ(A.shape(), t.shape());
@@ -62,11 +62,12 @@ TYPED_TEST(NewConstructors, DistributeLocalTensor) {
   EXPECT_LT(error, kEps);
 }
 
-// Catches the migration slip Tensor(shape, comm) where MPI_Comm is an int.
+// UpperRank larger than the rank is rejected at run time.
 TYPED_TEST(NewConstructors, UpperRankLargerThanRankThrows) {
-  EXPECT_THROW(TypeParam(Shape(2, 3), 3), std::invalid_argument);
-  EXPECT_THROW(TypeParam(Shape(2, 3), 3, this->opts), std::invalid_argument);
-  EXPECT_NO_THROW(TypeParam(Shape(2, 3), 2));
+  EXPECT_THROW(TypeParam(Shape(2, 3), UpperRank(3)), std::invalid_argument);
+  EXPECT_THROW(TypeParam(Shape(2, 3), UpperRank(3), this->opts),
+               std::invalid_argument);
+  EXPECT_NO_THROW(TypeParam(Shape(2, 3), UpperRank(2)));
 }
 
 }  // namespace

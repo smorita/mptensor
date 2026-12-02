@@ -68,6 +68,26 @@ template <typename MatrixType>
 Tensor<MatrixType> reshape_impl(const Tensor<MatrixType> &a, const UShape &shape_new);
 }  // namespace internal
 
+//! \ingroup TensorConstructor
+//! Upper rank given to a Tensor constructor, e.g. <tt>Tensor({2, 3, 4}, UpperRank(1))</tt>.
+/*!
+  The upper rank is the number of leading axes that form the rows of the
+  matrix representation; it is a layout hint and does not change values.
+  The constructor is explicit, so a plain integer (or an integer
+  communicator, as in the slip <tt>Tensor(shape, comm)</tt>) is never taken
+  as an upper rank.
+  \throw std::out_of_range if the value is negative.
+*/
+class UpperRank {
+ public:
+  template <typename I, typename = std::enable_if_t<internal::is_index_value_v<I>>>
+  explicit UpperRank(I n) : value_(internal::checked_index_cast<size_t>(n)) {}
+  size_t value() const { return value_; }
+
+ private:
+  size_t value_;
+};
+
 /* Class definition */
 //! Tensor class. The main object of mptensor.
 /*!
@@ -94,9 +114,9 @@ class Tensor {
   //! \{
   Tensor();
   explicit Tensor(const Shape &shape);
-  explicit Tensor(const Shape &shape, size_t upper_rank);
+  explicit Tensor(const Shape &shape, UpperRank upper_rank);
   explicit Tensor(const Shape &shape, const options_type &opts);
-  explicit Tensor(const Shape &shape, size_t upper_rank, const options_type &opts);
+  explicit Tensor(const Shape &shape, UpperRank upper_rank, const options_type &opts);
   explicit Tensor(const options_type &opts);
   explicit Tensor(const Tensor<lapack::Matrix<value_type>> &t, const options_type &opts);
   //! \cond
@@ -105,7 +125,7 @@ class Tensor {
   //! \endcond
   [[deprecated("use Tensor(shape, options_type::with_comm(comm))")]]
   explicit Tensor(const comm_type &, const Shape &);
-  [[deprecated("use Tensor(shape, upper_rank, options_type::with_comm(comm))")]]
+  [[deprecated("use Tensor(shape, UpperRank(upper_rank), options_type::with_comm(comm))")]]
   explicit Tensor(const comm_type &, const Shape &, size_t upper_rank);
   [[deprecated("use Tensor(t, options_type::with_comm(comm))")]]
   explicit Tensor(const comm_type &, const Tensor<lapack::Matrix<value_type>> &);

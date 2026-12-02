@@ -79,16 +79,16 @@ Tensor<MatrixType>::Tensor() : Mat(), upper_rank(0), axes_map(){};
 */
 template <typename MatrixType>
 Tensor<MatrixType>::Tensor(const Shape &shape)
-    : Tensor(shape, shape.size() / 2, options_type()){};
+    : Tensor(shape, UpperRank(shape.size() / 2), options_type()){};
 
 //! Constructor of tensor.
 /*!
   \param[in] shape Shape of tensor.
-  \param[in] upper_rank Upper rank for matrix representation.
+  \param[in] upper_rank Upper rank for matrix representation, e.g. <tt>UpperRank(1)</tt>.
   \note Default matrix options.
 */
 template <typename MatrixType>
-Tensor<MatrixType>::Tensor(const Shape &shape, size_t upper_rank)
+Tensor<MatrixType>::Tensor(const Shape &shape, UpperRank upper_rank)
     : Tensor(shape, upper_rank, options_type()){};
 
 //! Constructor of tensor.
@@ -99,28 +99,27 @@ Tensor<MatrixType>::Tensor(const Shape &shape, size_t upper_rank)
 */
 template <typename MatrixType>
 Tensor<MatrixType>::Tensor(const Shape &shape, const options_type &opts)
-    : Tensor(shape, shape.size() / 2, opts){};
+    : Tensor(shape, UpperRank(shape.size() / 2), opts){};
 
 //! Constructor of tensor.
 /*!
   \param[in] shape Shape of tensor.
-  \param[in] upper_rank Upper rank for matrix representation.
+  \param[in] upper_rank Upper rank for matrix representation, e.g. <tt>UpperRank(1)</tt>.
   \param[in] opts Matrix options, e.g. <tt>T.get_matrix_options()</tt>.
   \throw std::invalid_argument if a size is negative or
-  <tt>upper_rank > shape.size()</tt> (e.g. the slip <tt>Tensor(shape, comm)</tt>
-  where the communicator is an integer).
+  <tt>upper_rank > shape.size()</tt>.
 */
 template <typename MatrixType>
-Tensor<MatrixType>::Tensor(const Shape &shape, size_t upper_rank,
+Tensor<MatrixType>::Tensor(const Shape &shape, UpperRank upper_rank,
                            const options_type &opts)
     : Mat(opts) {
-  if (upper_rank > shape.size()) {
+  if (upper_rank.value() > shape.size()) {
     std::ostringstream ss;
-    ss << "mptensor: upper_rank " << upper_rank << " is larger than the rank "
-       << shape.size() << " of shape " << shape;
+    ss << "mptensor: upper_rank " << upper_rank.value()
+       << " is larger than the rank " << shape.size() << " of shape " << shape;
     throw std::invalid_argument(ss.str());
   }
-  init(to_internal_shape(shape), upper_rank);
+  init(to_internal_shape(shape), upper_rank.value());
 };
 
 //! Constructor of an empty tensor.
@@ -178,12 +177,12 @@ Tensor<MatrixType>::Tensor(const comm_type &comm, const Shape &shape)
   \param[in] comm Communicator.
   \param[in] shape Shape of tensor.
   \param[in] upper_rank Upper rank for matrix representation.
-  \deprecated Use <tt>Tensor(shape, upper_rank, options_type::with_comm(comm))</tt>.
+  \deprecated Use <tt>Tensor(shape, UpperRank(upper_rank), options_type::with_comm(comm))</tt>.
 */
 template <typename MatrixType>
 Tensor<MatrixType>::Tensor(const comm_type &comm, const Shape &shape,
                            const size_t upper_rank)
-    : Tensor(shape, upper_rank, options_type::with_comm(comm)){};
+    : Tensor(shape, UpperRank(upper_rank), options_type::with_comm(comm)){};
 
 //! Constructor of tensor from non-distributed tensor.
 /*!
@@ -2877,7 +2876,7 @@ internal::like_t<D, MatrixType> full_like(const Tensor<MatrixType> &t,
                                           const V &value) {
   using R = internal::like_t<D, MatrixType>;
   const typename R::value_type v = value;
-  R r(t.shape(), t.get_upper_rank(), t.get_matrix_options());
+  R r(t.shape(), UpperRank(t.get_upper_rank()), t.get_matrix_options());
   r = v;
   return r;
 }
@@ -2915,7 +2914,7 @@ TensorType from_vector(const std::vector<U> &v,
 template <typename TensorType>
 TensorType from_vector(const std::vector<typename TensorType::value_type> &v,
                        const typename TensorType::options_type &opts) {
-  TensorType t(Shape(v.size()), 0, opts);
+  TensorType t(Shape(v.size()), UpperRank(0), opts);
   const size_t n = t.local_size();
   internal::UIndex idx;
   idx.resize(1);

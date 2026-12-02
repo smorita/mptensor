@@ -1,5 +1,6 @@
 // Overload resolution of Tensor constructors (spec section 7).
 #include <cstddef>
+#include <stdexcept>
 #include <type_traits>
 
 #include <gtest/gtest.h>
@@ -33,6 +34,20 @@ TYPED_TEST(Overloads, StaticRules) {
   static_assert(!std::is_convertible_v<Shape, T>);
   static_assert(!std::is_convertible_v<typename T::options_type, T>);
   static_assert(std::is_constructible_v<T, typename T::comm_type, Shape>);  // deprecated
+  // upper_rank only through UpperRank: Tensor(shape, comm) and
+  // Tensor(shape, 1) do not compile on any platform.
+  static_assert(std::is_constructible_v<T, Shape, UpperRank>);
+  static_assert(!std::is_constructible_v<T, Shape, std::size_t>);
+  static_assert(!std::is_constructible_v<T, Shape, int>);
+  static_assert(!std::is_constructible_v<T, Shape, typename T::comm_type>);
+  static_assert(!std::is_constructible_v<T, Shape, int, typename T::options_type>);
+  static_assert(!std::is_convertible_v<int, UpperRank>);
+}
+
+TEST(UpperRankType, NegativeValueThrows) {
+  EXPECT_EQ(UpperRank(2).value(), 2u);
+  EXPECT_EQ(UpperRank(std::size_t(3)).value(), 3u);
+  EXPECT_THROW(UpperRank(-1), std::out_of_range);
 }
 
 TYPED_TEST(Overloads, BracedShapes) {
@@ -46,19 +61,19 @@ TYPED_TEST(Overloads, BracedShapes) {
   const TypeParam b({2, 3});
   EXPECT_EQ(b.shape(), Shape(2, 3));
   EXPECT_EQ(b.get_upper_rank(), 1u);
-  const TypeParam c({4}, 1);
+  const TypeParam c({4}, UpperRank(1));
   EXPECT_EQ(c.shape(), Shape(4));
   EXPECT_EQ(c.get_upper_rank(), 1u);
-  const TypeParam d({N}, ur);
+  const TypeParam d({N}, UpperRank(ur));
   EXPECT_EQ(d.shape(), Shape(2));
   EXPECT_EQ(d.get_upper_rank(), 1u);
-  const TypeParam e({N, M}, 1);
+  const TypeParam e({N, M}, UpperRank(1));
   EXPECT_EQ(e.shape(), Shape(2, 3));
   EXPECT_EQ(e.get_upper_rank(), 1u);
   const TypeParam f({N, M}, opts);
   EXPECT_EQ(f.shape(), Shape(2, 3));
   EXPECT_EQ(f.get_upper_rank(), 1u);
-  const TypeParam g({N, M}, 1, opts);
+  const TypeParam g({N, M}, UpperRank(1), opts);
   EXPECT_EQ(g.shape(), Shape(2, 3));
   EXPECT_EQ(g.get_upper_rank(), 1u);
   const TypeParam h(opts);
