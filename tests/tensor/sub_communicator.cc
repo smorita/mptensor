@@ -10,22 +10,30 @@ namespace mptensor_test {
 namespace {
 
 //! Splits MPI_COMM_WORLD into even and odd ranks.
+/*!
+  These tests run in their own executable (test_sub_communicator), and the
+  communicator is created once for the suite. BlacsGrid looks up a BLACS
+  context by the system handle of the communicator; after other ScaLAPACK
+  calls or a freed communicator, that lookup can differ between ranks and
+  grid creation on a sub-communicator hangs. This is a limitation of
+  BlacsGrid, independent of the constructors tested here.
+*/
 class SubCommunicator : public ::testing::Test {
  protected:
-  void SetUp() override {
+  static void SetUpTestSuite() {
     int rank = 0;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
     MPI_Comm_split(MPI_COMM_WORLD, rank % 2, rank, &sub);
     MPI_Comm_size(sub, &sub_size);
-    opts = TensorD::options_type::with_comm(sub);
   }
-  // Every tensor of a test is destroyed before TearDown runs.
-  void TearDown() override { MPI_Comm_free(&sub); }
+  static void TearDownTestSuite() { MPI_Comm_free(&sub); }
 
-  MPI_Comm sub = MPI_COMM_NULL;
-  int sub_size = 0;
-  TensorD::options_type opts;
+  static MPI_Comm sub;
+  static int sub_size;
+  const TensorD::options_type opts = TensorD::options_type::with_comm(sub);
 };
+MPI_Comm SubCommunicator::sub = MPI_COMM_NULL;
+int SubCommunicator::sub_size = 0;
 
 TEST_F(SubCommunicator, ReportsTheCommunicator) {
   const TensorD A(Shape(4, 4), opts);
@@ -54,6 +62,12 @@ TEST_F(SubCommunicator, CopyKeepsOptions) {
   C = A;
   EXPECT_EQ(B.get_matrix_options().comm(), sub);
   EXPECT_EQ(C.get_matrix_options().comm(), sub);
+}
+
+TEST_F(SubCommunicator, ZerosLikeKeepsSubCommunicator) {
+  const TensorD A(Shape(4, 4), opts);
+  EXPECT_EQ(zeros_like(A).get_matrix_options().comm(), sub);
+  EXPECT_EQ(full_like(A, 1.0, Shape(3)).get_matrix_options().comm(), sub);
 }
 
 }  // namespace

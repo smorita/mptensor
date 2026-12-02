@@ -200,19 +200,11 @@ Tensor<MatrixType>::Tensor(const comm_type &comm,
   \param[in] comm Communicator.
   \param[in] v Non-distributed vector.
   \attention It is assumed that all processes have the same data.
+  \deprecated Use <tt>from_vector<Tensor>(v, options_type::with_comm(comm))</tt>.
 */
 template <typename MatrixType>
 Tensor<MatrixType>::Tensor(const comm_type &comm, const std::vector<value_type> &v)
-    : Mat(options_type::with_comm(comm)) {
-  init(internal::UShape(v.size()), 0);
-  const size_t n = Mat.local_size();
-  internal::UIndex idx;
-  idx.resize(1);
-  for (size_t i = 0; i < n; ++i) {
-    global_index_fast(i, idx);
-    Mat[i] = v[idx[0]];
-  }
-};
+    : Tensor(from_vector<Tensor>(v, options_type::with_comm(comm))){};
 
 /* ---------- inline member functions ---------- */
 
@@ -1046,9 +1038,9 @@ Tensor<lapack::Matrix<typename MatrixType::value_type>> Tensor<MatrixType>::gath
   if (!(axes_map == internal::identity_axes(n))) {
     change_configuration(n / 2, internal::identity_axes(n));
   }
-  // A LAPACK tensor has only a dummy communicator; MPI_Comm may not convert to it.
+  // A LAPACK tensor has no communicator: use the default LAPACK options.
   using LocalTensor = Tensor<lapack::Matrix<typename MatrixType::value_type>>;
-  LocalTensor T(typename LocalTensor::comm_type{}, get_matrix().flatten());
+  LocalTensor T = from_vector<LocalTensor>(get_matrix().flatten());
   return internal::reshape_impl(T, Dim);
 }
 
@@ -2601,7 +2593,7 @@ int solve(const Tensor<MatrixType> &a, const std::vector<typename MatrixType::va
 
   Tensor<MatrixType> x_t;
   int info;
-  info = solve(a, Tensor<MatrixType>(a.get_comm(), b), x_t, Axes(0), Axes(1),
+  info = solve(a, from_vector<Tensor<MatrixType>>(b, a.get_matrix_options()), x_t, Axes(0), Axes(1),
                Axes(0), Axes());
   x = x_t.flatten();
 
@@ -2837,6 +2829,99 @@ std::ostream &operator<<(std::ostream &out, const Tensor<MatrixType> &t) {
     }
   }
   return out;
+}
+
+/* ---------- creation helpers ---------- */
+
+//! Tensor of zeros with the shape, upper rank and options of \c t.
+/*!
+  \tparam D Value type of the result; \c void (default) keeps that of \c t.
+  \note The internal axes permutation of \c t is not inherited.
+*/
+template <typename D, typename MatrixType>
+internal::like_t<D, MatrixType> zeros_like(const Tensor<MatrixType> &t) {
+  return full_like<D>(t, 0);
+}
+
+//! Tensor of zeros of shape \c shape with the options of \c t.
+/*! Upper rank is set to <tt>shape.size()/2</tt>. */
+template <typename D, typename MatrixType>
+internal::like_t<D, MatrixType> zeros_like(const Tensor<MatrixType> &t,
+                                           const Shape &shape) {
+  return full_like<D>(t, 0, shape);
+}
+
+//! Tensor of ones with the shape, upper rank and options of \c t.
+template <typename D, typename MatrixType>
+internal::like_t<D, MatrixType> ones_like(const Tensor<MatrixType> &t) {
+  return full_like<D>(t, 1);
+}
+
+//! Tensor of ones of shape \c shape with the options of \c t.
+/*! Upper rank is set to <tt>shape.size()/2</tt>. */
+template <typename D, typename MatrixType>
+internal::like_t<D, MatrixType> ones_like(const Tensor<MatrixType> &t,
+                                          const Shape &shape) {
+  return full_like<D>(t, 1, shape);
+}
+
+//! Tensor filled with \c value, with the shape, upper rank and options of \c t.
+/*!
+  \param value Converted implicitly to the value type of the result.
+  \note The internal axes permutation of \c t is not inherited.
+*/
+template <typename D, typename MatrixType, typename V>
+internal::like_t<D, MatrixType> full_like(const Tensor<MatrixType> &t,
+                                          const V &value) {
+  using R = internal::like_t<D, MatrixType>;
+  const typename R::value_type v = value;
+  R r(t.shape(), t.get_upper_rank(), t.get_matrix_options());
+  r = v;
+  return r;
+}
+
+//! Tensor of shape \c shape filled with \c value, with the options of \c t.
+/*! Upper rank is set to <tt>shape.size()/2</tt>. */
+template <typename D, typename MatrixType, typename V>
+internal::like_t<D, MatrixType> full_like(const Tensor<MatrixType> &t,
+                                          const V &value, const Shape &shape) {
+  using R = internal::like_t<D, MatrixType>;
+  const typename R::value_type v = value;
+  R r(shape, t.get_matrix_options());
+  r = v;
+  return r;
+}
+
+//! Rank-1 tensor from a vector whose elements convert implicitly.
+/*!
+  Usage: <tt>from_vector<DTensor>(std::vector<int>{1, 2, 3})</tt>.
+  \attention It is assumed that all processes have the same data.
+*/
+template <typename TensorType, typename U, typename>
+TensorType from_vector(const std::vector<U> &v,
+                       const typename TensorType::options_type &opts) {
+  const std::vector<typename TensorType::value_type> w(v.begin(), v.end());
+  return from_vector<TensorType>(w, opts);
+}
+
+//! Rank-1 tensor of length <tt>v.size()</tt> with upper rank 0.
+/*!
+  Usage: <tt>from_vector<DTensor>({1.0, 2.0, 3.0})</tt>. Use reshape() for
+  higher ranks.
+  \attention It is assumed that all processes have the same data.
+*/
+template <typename TensorType>
+TensorType from_vector(const std::vector<typename TensorType::value_type> &v,
+                       const typename TensorType::options_type &opts) {
+  TensorType t(Shape(v.size()), 0, opts);
+  const size_t n = t.local_size();
+  internal::UIndex idx;
+  idx.resize(1);
+  for (size_t i = 0; i < n; ++i) {
+    t.global_index_fast(i, idx);
+    t[i] = v[idx[0]];
+  }
+  return t;
 }
 
 }  // namespace mptensor

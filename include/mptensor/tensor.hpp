@@ -33,6 +33,7 @@
 #include <cassert>
 #include <iostream>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "mptensor/complex.hpp"
@@ -216,6 +217,53 @@ class Tensor {
   void save_ver_0_2(const char *filename) const;
   void load_ver_0_2(const char *filename);
 };
+
+/* Creation helpers */
+namespace internal {
+//! \ingroup Internal
+//! Result type of the *_like helpers: \c Tensor<MatrixType>, or its rebind<D>.
+template <typename D, typename MatrixType>
+struct like {
+  using type = typename Tensor<MatrixType>::template rebind<D>;
+};
+template <typename MatrixType>
+struct like<void, MatrixType> {
+  using type = Tensor<MatrixType>;
+};
+//! \ingroup Internal
+template <typename D, typename MatrixType>
+using like_t = typename like<D, MatrixType>::type;
+}  // namespace internal
+
+//! \ingroup TensorConstructor
+//! \{
+template <typename D = void, typename MatrixType>
+internal::like_t<D, MatrixType> zeros_like(const Tensor<MatrixType> &t);
+template <typename D = void, typename MatrixType>
+internal::like_t<D, MatrixType> zeros_like(const Tensor<MatrixType> &t,
+                                           const Shape &shape);
+template <typename D = void, typename MatrixType>
+internal::like_t<D, MatrixType> ones_like(const Tensor<MatrixType> &t);
+template <typename D = void, typename MatrixType>
+internal::like_t<D, MatrixType> ones_like(const Tensor<MatrixType> &t,
+                                          const Shape &shape);
+template <typename D = void, typename MatrixType, typename V>
+internal::like_t<D, MatrixType> full_like(const Tensor<MatrixType> &t,
+                                          const V &value);
+template <typename D = void, typename MatrixType, typename V>
+internal::like_t<D, MatrixType> full_like(const Tensor<MatrixType> &t,
+                                          const V &value, const Shape &shape);
+
+template <typename TensorType, typename U,
+          typename = std::enable_if_t<
+              !std::is_same_v<U, typename TensorType::value_type> &&
+              std::is_convertible_v<U, typename TensorType::value_type>>>
+TensorType from_vector(const std::vector<U> &v,
+                       const typename TensorType::options_type &opts = {});
+template <typename TensorType>
+TensorType from_vector(const std::vector<typename TensorType::value_type> &v,
+                       const typename TensorType::options_type &opts = {});
+//! \}
 
 /* Operations */
 //! \ingroup ShapeChange
