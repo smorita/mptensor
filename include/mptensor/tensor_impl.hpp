@@ -36,6 +36,8 @@
 #include <cstring>
 #include <fstream>
 #include <iostream>
+#include <sstream>
+#include <stdexcept>
 #include <type_traits>
 #include <vector>
 
@@ -104,11 +106,20 @@ Tensor<MatrixType>::Tensor(const Shape &shape, const options_type &opts)
   \param[in] shape Shape of tensor.
   \param[in] upper_rank Upper rank for matrix representation.
   \param[in] opts Matrix options, e.g. <tt>T.get_matrix_options()</tt>.
+  \throw std::invalid_argument if a size is negative or
+  <tt>upper_rank > shape.size()</tt> (e.g. the slip <tt>Tensor(shape, comm)</tt>
+  where the communicator is an integer).
 */
 template <typename MatrixType>
 Tensor<MatrixType>::Tensor(const Shape &shape, size_t upper_rank,
                            const options_type &opts)
     : Mat(opts) {
+  if (upper_rank > shape.size()) {
+    std::ostringstream ss;
+    ss << "mptensor: upper_rank " << upper_rank << " is larger than the rank "
+       << shape.size() << " of shape " << shape;
+    throw std::invalid_argument(ss.str());
+  }
   init(to_internal_shape(shape), upper_rank);
 };
 

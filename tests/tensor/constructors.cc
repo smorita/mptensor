@@ -1,3 +1,5 @@
+#include <stdexcept>
+
 #include <gtest/gtest.h>
 
 #include "tensor_types.hpp"
@@ -58,6 +60,13 @@ TYPED_TEST(NewConstructors, DistributeLocalTensor) {
   const double error =
       max_error(A, [&](const Index& idx) { return func2_1<T>(idx, shape); });
   EXPECT_LT(error, kEps);
+}
+
+// Catches the migration slip Tensor(shape, comm) where MPI_Comm is an int.
+TYPED_TEST(NewConstructors, UpperRankLargerThanRankThrows) {
+  EXPECT_THROW(TypeParam(Shape(2, 3), 3), std::invalid_argument);
+  EXPECT_THROW(TypeParam(Shape(2, 3), 3, this->opts), std::invalid_argument);
+  EXPECT_NO_THROW(TypeParam(Shape(2, 3), 2));
 }
 
 }  // namespace
