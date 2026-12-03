@@ -77,8 +77,8 @@ explicit Matrix<C>::Matrix<C>(const options_type& opts);
 
 //! Return the options given to the constructor.
 /*!
-  \return Matrix options. Its communicator is the one passed by the user,
-  even if get_comm() returns a duplicate created for the BLACS grid.
+  \return Matrix options, e.g. to create another matrix on the same
+  communicator.
 */
 template <typename C>
 const typename Matrix<C>::options_type& Matrix<C>::get_options() const;

@@ -66,8 +66,19 @@ namespace {
 */
 int context_keyval = MPI_KEYVAL_INVALID;
 
-//! Set by BlacsGrid::exit() once Cblacs_exit() has released every grid.
+//! True once grids must no longer be released through BLACS: set when
+//! MPI_Finalize starts (see finalize_keyval) and by BlacsGrid::exit().
 bool blacs_exited = false;
+
+//! MPI attribute key on MPI_COMM_SELF whose deletion marks the start of
+//! MPI_Finalize. MPI deletes the attributes of MPI_COMM_SELF first in
+//! MPI_Finalize, before those of other communicators such as MPI_COMM_WORLD.
+int finalize_keyval = MPI_KEYVAL_INVALID;
+
+int mark_finalizing(MPI_Comm, int, void *, void *) {
+  blacs_exited = true;
+  return MPI_SUCCESS;
+}
 
 void *encode_context(int ictxt) {
   return reinterpret_cast<void *>(static_cast<std::intptr_t>(ictxt));
@@ -78,13 +89,19 @@ int decode_context(void *value) {
 
 //! Releases the BLACS grid when its communicator is freed.
 /*!
-  MPI_Finalize may also delete the attributes of communicators that are still
-  alive, e.g. MPI_COMM_WORLD. When MPI_Finalize is called from
-  BlacsGrid::exit(), Cblacs_exit() has already released every grid, so
-  nothing is left to release here.
+  Nothing is released
+  - inside MPI_Finalize, which also deletes the attributes of communicators
+    that are still alive (e.g. MPI_COMM_WORLD): BLACS is not called while MPI
+    shuts down, and the process is about to end anyway;
+  - if the grid no longer exists, e.g. because the program has already
+    called Cblacs_exit().
 */
 int delete_context(MPI_Comm, int, void *value, void *) {
-  if (!blacs_exited) Cblacs_gridexit(decode_context(value));
+  if (blacs_exited) return MPI_SUCCESS;
+  const int ictxt = decode_context(value);
+  int nprow = -1, npcol = -1, myprow = -1, mypcol = -1;
+  Cblacs_gridinfo(ictxt, &nprow, &npcol, &myprow, &mypcol);
+  if (nprow > 0) Cblacs_gridexit(ictxt);
   return MPI_SUCCESS;
 }
 
@@ -155,6 +172,9 @@ void BlacsGrid::init() {
 
   MPI_Comm_create_keyval(MPI_COMM_NULL_COPY_FN, delete_context,
                          &context_keyval, nullptr);
+  MPI_Comm_create_keyval(MPI_COMM_NULL_COPY_FN, mark_finalizing,
+                         &finalize_keyval, nullptr);
+  MPI_Comm_set_attr(MPI_COMM_SELF, finalize_keyval, nullptr);
 
   int mypnum, nprocs;
   Cblacs_pinfo(&mypnum, &nprocs);

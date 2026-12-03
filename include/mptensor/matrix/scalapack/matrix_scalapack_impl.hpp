@@ -84,8 +84,8 @@ Matrix<C>::Matrix(const options_type& opts)
 
 //! Options given to the constructor.
 /*!
-  \note get_options().comm() is the communicator passed by the user.
-  get_comm() may differ if the BLACS grid had to duplicate it.
+  \note The communicator must stay valid while matrices on it exist:
+  freeing it also releases its BLACS grid.
 */
 template <typename C>
 inline const typename Matrix<C>::options_type& Matrix<C>::get_options() const {
