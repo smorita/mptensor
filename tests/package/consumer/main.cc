@@ -18,6 +18,6 @@ int main(int argc, char** argv) {
     std::cout << (ok ? "package consumer: OK" : "package consumer: FAILED")
               << std::endl;
   }
-  mpi::finalize();
+  mptensor::finalize();
   return ok ? 0 : 1;
 }
