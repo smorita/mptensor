@@ -2,7 +2,8 @@
 # and shuts down its BLACS state (issue #14). Each must finish cleanly; a hang
 # fails after 60 s. MPI builds only.
 if(MPTENSOR_ENABLE_MPI)
-  foreach(prog exit_without_finalize exit_after_blacs_exit partial_first_communicator)
+  foreach(prog exit_without_finalize exit_after_blacs_exit partial_first_communicator
+                initialize_twice)
     add_executable(test_${prog} ${prog}.cc)
     target_link_libraries(test_${prog} PRIVATE mptensor)
     foreach(np RANGE 1 4)

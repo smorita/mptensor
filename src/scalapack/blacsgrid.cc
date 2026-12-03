@@ -162,6 +162,8 @@ void BlacsGrid::init_grid(const MPI_Comm &newComm, int nr, int nc) {
 }
 
 void BlacsGrid::init() {
+  // A second call would create new keyvals and lose the cached contexts.
+  if (is_initialized) return;
   int mpi_initialized;
   MPI_Initialized(&mpi_initialized);
   if (!mpi_initialized) {
