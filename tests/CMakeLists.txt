@@ -59,7 +59,7 @@ add_subdirectory(index)
 add_subdirectory(matrix)
 add_subdirectory(tensor)
 add_subdirectory(file_io)
-add_subdirectory(exit)
+add_subdirectory(programs)
 add_subdirectory(package)
 
 if(BUILD_LEGACY_TESTS)

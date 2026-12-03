@@ -178,16 +178,10 @@ void BlacsGrid::init() {
 
   int mypnum, nprocs;
   Cblacs_pinfo(&mypnum, &nprocs);
-  if (cached_context(MPI_COMM_WORLD) < 0) {
-    int dims[2] = {0, 0};
-    MPI_Dims_create(nprocs, 2, dims);
-    int ictxt = Csys2blacs_handle(MPI_COMM_WORLD);
-    char order = 'R';
-    Cblacs_gridinit(&ictxt, &order, dims[0], dims[1]);
-    MPI_Comm_set_attr(MPI_COMM_WORLD, context_keyval, encode_context(ictxt));
-
-    std::atexit(BlacsGrid::exit);
-  }
+  // No grid is created here, not even for MPI_COMM_WORLD: the first matrix
+  // may live on a communicator that excludes some ranks, and creating a grid
+  // is collective. init_grid() creates each grid on first use.
+  std::atexit(BlacsGrid::exit);
 
   is_initialized = true;
 
