@@ -27,8 +27,9 @@ examples and tests, so its behaviour may change freely.
 - Non-goal: an RAII guard. Tensors may outlive any scope (globals).
 - Non-goal: creating BLACS grids up front. Grids stay per communicator and
   are created on first use (#16).
-- Anti-goal: breaking programs that never call `mptensor::initialize`
-  and only use `MPI_COMM_WORLD`.
+- Anti-goal: breaking programs that never call `mptensor::initialize`,
+  only use `MPI_COMM_WORLD`, and finalize the MPI they initialized
+  (see "Behaviour change" for those that do not).
 
 ## Approaches
 
@@ -107,7 +108,10 @@ void finalize();                         // idempotent
 ### Behaviour change
 
 - A program that calls `MPI_Init` itself but never `MPI_Finalize` is no longer
-  finalized by mptensor. This was already invalid MPI.
+  finalized by mptensor. This was already invalid MPI. With Intel MPI such a
+  program now ends with "BAD TERMINATION" on 2 or more processes. Migration:
+  call `MPI_Finalize`, or let `mptensor::initialize` start MPI.
+- `mpi::finalize()` now does nothing when the program started MPI itself.
 
 ### Callers to migrate
 
