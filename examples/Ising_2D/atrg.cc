@@ -224,7 +224,7 @@ void output(int step, double n_spin, double f, double f_exact) {
 int main(int argc, char** argv) {
   using namespace examples::Ising_2D;
   /* Start */
-  mpi::initialize(argc, argv);
+  mptensor::initialize(argc, argv);
 
   /* Get arguments */
   if (mpi::is_root) {

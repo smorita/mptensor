@@ -32,7 +32,7 @@
 /* Main function */
 int main(int argc, char **argv) {
   using namespace mptensor;
-  mpi::initialize(argc, argv);
+  mptensor::initialize(argc, argv);
 
   Shape shape = Shape(2, 3);
   DTensor A2(shape);

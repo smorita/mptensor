@@ -143,7 +143,7 @@ int main(int argc, char **argv) {
   using namespace mptensor;
 
   /* Start */
-  mpi::initialize(argc, argv);
+  mptensor::initialize(argc, argv);
 
   /* Get arguments */
   if (mpi::is_root) {

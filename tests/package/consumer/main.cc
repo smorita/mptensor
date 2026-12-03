@@ -8,7 +8,7 @@
 
 int main(int argc, char** argv) {
   using namespace mptensor;
-  mpi::initialize(argc, argv);
+  mptensor::initialize(argc, argv);
 
   const DTensor A(Shape(2, 3, 4), DTensor::options_type::with_comm(mpi::comm_world()));
   const bool ok =

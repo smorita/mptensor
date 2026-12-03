@@ -7,6 +7,7 @@
 #include <cstdio>
 
 #include <gtest/gtest.h>
+#include <mptensor/initialize.hpp>
 
 #ifndef _NO_MPI
 #include <mpi.h>
@@ -36,10 +37,13 @@ class RankFailurePrinter : public ::testing::EmptyTestEventListener {
 
 int main(int argc, char** argv) {
 #ifdef _NO_MPI
+  mptensor::initialize(argc, argv);
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
 #else
   MPI_Init(&argc, &argv);
+  // MPI is initialized here, so this main also finalizes it.
+  mptensor::initialize(argc, argv);
   ::testing::InitGoogleTest(&argc, argv);
 
   int rank = 0;

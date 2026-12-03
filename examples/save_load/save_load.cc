@@ -36,7 +36,7 @@ int main(int argc, char **argv) {
   using namespace mptensor;
 
   /* Start */
-  mpi::initialize(argc, argv);
+  mptensor::initialize(argc, argv);
   mpi::comm_type comm = mpi::comm_world();
 
   /* Get arguments */
