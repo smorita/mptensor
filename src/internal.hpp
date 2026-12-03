@@ -31,17 +31,13 @@ namespace mptensor {
 #ifndef _NO_MPI
 namespace mpi {
 namespace internal {
-//! Calls MPI_Init unless MPI is already initialized, and remembers that
-//! mptensor did so; mpi::finalize() then finalizes MPI.
+//! Calls MPI_Init unless MPI is already initialized. If it does, mptensor
+//! owns MPI: mpi::finalize() is registered with std::atexit and will call
+//! MPI_Finalize.
 void ensure_initialized(int argc, char **argv);
 }  // namespace internal
 }  // namespace mpi
 #endif
-
-namespace internal {
-//! Registers mptensor::finalize() with std::atexit, once.
-void register_exit_handler();
-}  // namespace internal
 
 }  // namespace mptensor
 

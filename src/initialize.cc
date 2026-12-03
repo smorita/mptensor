@@ -25,9 +25,6 @@
 
 #include "mptensor/initialize.hpp"
 
-#include <cstdlib>
-
-#include "internal.hpp"
 #include "mptensor/mpi/mpi.hpp"
 #ifndef _NO_MPI
 #include "mptensor/matrix/scalapack/blacsgrid.hpp"
@@ -36,7 +33,6 @@
 namespace mptensor {
 
 void initialize(int argc, char **argv) {
-  internal::register_exit_handler();
   mpi::initialize(argc, argv);
 #ifndef _NO_MPI
   scalapack::BlacsGrid::init();
@@ -49,17 +45,5 @@ void finalize() {
 #endif
   mpi::finalize();
 }
-
-namespace internal {
-namespace {
-bool exit_handler_registered = false;
-}  // namespace
-
-void register_exit_handler() {
-  if (exit_handler_registered) return;
-  std::atexit(mptensor::finalize);
-  exit_handler_registered = true;
-}
-}  // namespace internal
 
 }  // namespace mptensor

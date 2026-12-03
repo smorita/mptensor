@@ -179,7 +179,8 @@ void BlacsGrid::init() {
   // No grid is created here, not even for MPI_COMM_WORLD: the first matrix
   // may live on a communicator that excludes some ranks, and creating a grid
   // is collective. init_grid() creates each grid on first use.
-  mptensor::internal::register_exit_handler();
+  // Runs before mpi::finalize, which was registered when MPI was started.
+  std::atexit(BlacsGrid::exit);
 
   is_initialized = true;
 

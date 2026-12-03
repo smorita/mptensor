@@ -54,8 +54,9 @@ void initialize(int argc, char **argv);
 //! Finalizes mptensor.
 /*!
   Exits BLACS, keeping MPI alive, and then finalizes MPI if mptensor
-  initialized it. It is called automatically at exit once mptensor has been
-  initialized, so calling it is optional. Calling it more than once is
+  initialized it. The same steps run automatically at exit (BLACS and MPI
+  each register their own exit handler when mptensor initializes them), so
+  calling it is optional. Calling it more than once is
   harmless. mptensor must not be used after this call.
 */
 void finalize();

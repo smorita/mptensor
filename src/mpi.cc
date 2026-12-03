@@ -75,6 +75,9 @@ void ensure_initialized(int argc, char **argv) {
   if (!initialized) {
     MPI_Init(&argc, &argv);
     owns_mpi = true;
+    // Registered before anything that needs MPI (e.g. BLACS) registers its
+    // own exit handler, so it runs after those handlers.
+    std::atexit(mpi::finalize);
   }
 }
 }  // namespace internal
@@ -89,13 +92,13 @@ void ensure_initialized(int argc, char **argv) {
 void initialize(int argc, char **argv) {
   internal::ensure_initialized(argc, argv);
   get_info(MPI_COMM_WORLD, rank, size, is_root);
-  mptensor::internal::register_exit_handler();
 }
 
 /// @brief Finalize MPI environment if mptensor initialized it
 ///
 /// Does nothing if the program called MPI_Init itself, or if MPI is already
-/// finalized. Called at exit through mptensor::finalize().
+/// finalized. Registered with std::atexit when mptensor initializes MPI, and
+/// called by mptensor::finalize().
 void finalize() {
   if (!owns_mpi) return;
   int finalized;

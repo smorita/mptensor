@@ -76,31 +76,35 @@ void finalize();                         // idempotent
   `MPI_Init`). Only `mpi::finalize()` reads it.
 - `src/scalapack/blacsgrid.cc`, as today: `is_initialized`, `blacs_exited`,
   the keyvals.
-- New `src/initialize.cc`: `mptensor::initialize/finalize` and an
-  `exit_handler_registered` flag; it registers the atexit handler once.
-- A private header `src/internal.hpp` (not installed) declares the internal
-  functions the sources share:
-  - `mpi::internal::ensure_initialized(argc, argv)`: `MPI_Init` if needed,
-    sets `owns_mpi`; used by `mpi::initialize` and `BlacsGrid::init`.
-  - `internal::register_exit_handler()`: used by `mpi::initialize` and
-    `BlacsGrid::init`.
+- New `src/initialize.cc`: `mptensor::initialize/finalize`, which only
+  compose the two parts above.
+- A private header `src/internal.hpp` (not installed) declares
+  `mpi::internal::ensure_initialized(argc, argv)`: `MPI_Init` if needed;
+  when it calls `MPI_Init` it sets `owns_mpi` and registers `mpi::finalize`
+  with `std::atexit`. Used by `mpi::initialize` and `BlacsGrid::init`.
 - Users see none of these flags.
 
 ### Exit handling
 
-- One atexit handler for all of mptensor, registered once (by the first of
-  `mpi::initialize` / `BlacsGrid::init`). It calls `mptensor::finalize()`.
-- `mptensor::finalize()`:
-  1. If BLACS was initialized and MPI is not finalized: `Cblacs_exit(1)`
-     (keep MPI alive), set `blacs_exited`.
-  2. `mpi::finalize()` (finalizes MPI only if mptensor initialized it).
-- `BlacsGrid::exit()` no longer calls `MPI_Finalize` and `BlacsGrid::init()`
-  no longer registers its own atexit handler. `BlacsGrid::exit()` only does
-  step 1; `mptensor::finalize()` calls it.
-- The lazy `BlacsGrid::init()` starts MPI through the same internal function
-  as `mpi::initialize` (in `src/mpi.cc`), so the ownership flag is set in
-  one place.
-- If the user calls `MPI_Finalize` before exit, the handler does nothing
+Each part registers the cleanup of what it acquired, where it acquires it:
+
+- `ensure_initialized` registers `mpi::finalize` when mptensor starts MPI.
+  Nothing is registered when the program started MPI itself.
+- `BlacsGrid::init()` registers `BlacsGrid::exit` (once, since `init()` is
+  idempotent).
+- `mptensor::initialize` registers nothing itself.
+- Order: BLACS is always initialized after MPI is started, so
+  `BlacsGrid::exit` is registered after `mpi::finalize` and, atexit being
+  LIFO, runs before it.
+- `BlacsGrid::exit()`: if BLACS was initialized, has not exited, and MPI is
+  not finalized: `Cblacs_exit(1)` (keep MPI alive), set `blacs_exited`. It
+  never calls `MPI_Finalize`.
+- `mpi::finalize()`: `MPI_Finalize` only if mptensor owns MPI and MPI is not
+  finalized.
+- `mptensor::finalize()` calls `BlacsGrid::exit()` then `mpi::finalize()`,
+  for programs that want to end mptensor at a point of their choosing. Both
+  are idempotent, so the atexit handlers do nothing afterwards.
+- If the user calls `MPI_Finalize` before exit, the handlers do nothing
   (unchanged: the `MPI_COMM_SELF` sentinel already keeps BLACS calls out of
   `MPI_Finalize`).
 - Using mptensor after `mptensor::finalize()` is not supported.
