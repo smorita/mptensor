@@ -31,6 +31,7 @@
 
 #include "mptensor/version.hpp"
 #include "mptensor/mpi/mpi.hpp"
+#include "mptensor/initialize.hpp"
 
 #include "mptensor/tensor.hpp"
 

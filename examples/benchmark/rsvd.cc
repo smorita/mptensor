@@ -107,7 +107,7 @@ int main(int argc, char** argv) {
   using examples::benchmark::Timer;
 
   /* Start */
-  mpi::initialize(argc, argv);
+  mptensor::initialize(argc, argv);
 
   /* Get arguments */
   int n, target, oversamp;

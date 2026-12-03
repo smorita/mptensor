@@ -35,10 +35,9 @@ int main(int argc, char **argv) {
   using namespace mptensor;
 
   /* Start */
-  mpi::initialize(argc, argv);
-  // This helper function initializes the MPI environment and
-  // registers MPI_Finalize at the end of this program.
-  // In addition, mpi::rank, mpi::size, and mpi::is_root are set.
+  mptensor::initialize(argc, argv);
+  // Initializes MPI (unless already initialized) and mptensor on every
+  // process, and sets mpi::rank, mpi::size, and mpi::is_root.
 
   /* Get arguments */
   int n;
@@ -83,5 +82,6 @@ int main(int argc, char **argv) {
   }
 
   /* End */
-  // MPI_Finalize() is automatically called if you use mpi::initialize().
+  // MPI_Finalize() is called automatically at exit, since
+  // mptensor::initialize() initialized MPI.
 }

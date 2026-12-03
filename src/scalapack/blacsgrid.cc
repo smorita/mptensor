@@ -37,6 +37,8 @@
 
 #include "mptensor/matrix/scalapack/blacsgrid.hpp"
 
+#include "../internal.hpp"
+
 /* BLACS */
 extern "C" {
 void Cblacs_pinfo(int *mypnum, int *nprocs);
@@ -162,13 +164,9 @@ void BlacsGrid::init_grid(const MPI_Comm &newComm, int nr, int nc) {
 }
 
 void BlacsGrid::init() {
-  int mpi_initialized;
-  MPI_Initialized(&mpi_initialized);
-  if (!mpi_initialized) {
-    int argc = 0;
-    char **argv = NULL;
-    MPI_Init(&argc, &argv);
-  }
+  // A second call would create new keyvals and lose the cached contexts.
+  if (is_initialized) return;
+  mpi::internal::ensure_initialized(0, nullptr);
 
   MPI_Comm_create_keyval(MPI_COMM_NULL_COPY_FN, delete_context,
                          &context_keyval, nullptr);
@@ -181,6 +179,7 @@ void BlacsGrid::init() {
   // No grid is created here, not even for MPI_COMM_WORLD: the first matrix
   // may live on a communicator that excludes some ranks, and creating a grid
   // is collective. init_grid() creates each grid on first use.
+  // Runs before mpi::finalize, which was registered when MPI was started.
   std::atexit(BlacsGrid::exit);
 
   is_initialized = true;
@@ -188,15 +187,15 @@ void BlacsGrid::init() {
   return;
 }
 
+//! Exits BLACS, keeping MPI alive. MPI is finalized by mpi::finalize().
 void BlacsGrid::exit() {
+  if (!is_initialized || blacs_exited) return;
   int mpi_finalized;
   MPI_Finalized(&mpi_finalized);
   if (!mpi_finalized) {
     Cblacs_exit(1);
     blacs_exited = true;
-    MPI_Finalize();
   }
-  return;
 }
 
 void BlacsGrid::show() const {
