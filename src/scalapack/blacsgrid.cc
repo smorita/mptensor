@@ -30,6 +30,7 @@
 
 #include <mpi.h>
 #include <cassert>
+#include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -42,6 +43,7 @@ void Cblacs_pinfo(int *mypnum, int *nprocs);
 void Cblacs_exit(int NotDone);
 int Cblacs_pnum(int ictxt, int prow, int pcol);
 int Cblacs_gridinit(int *ictxt, char *order, int nprow, int npcol);
+void Cblacs_gridexit(int ictxt);
 int Cblacs_gridinfo(int ictxt, int *nprow, int *npcol, int *myprow,
                     int *mypcol);
 int Csys2blacs_handle(MPI_Comm comm);
@@ -53,6 +55,48 @@ namespace scalapack {
 
 bool BlacsGrid::is_initialized = false;
 
+namespace {
+//! MPI attribute key under which the BLACS context of a communicator is cached.
+/*!
+  Csys2blacs_handle() returns a system handle, not a BLACS context, so the
+  context of a communicator cannot be looked up from it. Each communicator
+  instead carries the context created for it as an attribute. The attribute
+  disappears when the communicator is freed, so a reused handle value never
+  maps to a stale grid.
+*/
+int context_keyval = MPI_KEYVAL_INVALID;
+
+//! Set by BlacsGrid::exit() once Cblacs_exit() has released every grid.
+bool blacs_exited = false;
+
+void *encode_context(int ictxt) {
+  return reinterpret_cast<void *>(static_cast<std::intptr_t>(ictxt));
+}
+int decode_context(void *value) {
+  return static_cast<int>(reinterpret_cast<std::intptr_t>(value));
+}
+
+//! Releases the BLACS grid when its communicator is freed.
+/*!
+  MPI_Finalize may also delete the attributes of communicators that are still
+  alive, e.g. MPI_COMM_WORLD. When MPI_Finalize is called from
+  BlacsGrid::exit(), Cblacs_exit() has already released every grid, so
+  nothing is left to release here.
+*/
+int delete_context(MPI_Comm, int, void *value, void *) {
+  if (!blacs_exited) Cblacs_gridexit(decode_context(value));
+  return MPI_SUCCESS;
+}
+
+//! The cached BLACS context of \c comm, or -1 if there is none.
+int cached_context(const MPI_Comm &comm) {
+  void *value = nullptr;
+  int found = 0;
+  MPI_Comm_get_attr(comm, context_keyval, &value, &found);
+  return found ? decode_context(value) : -1;
+}
+}  // namespace
+
 BlacsGrid::BlacsGrid(const MPI_Comm &comm) {
   if (!is_initialized) BlacsGrid::init();
   int mpisize;
@@ -63,27 +107,19 @@ BlacsGrid::BlacsGrid(const MPI_Comm &comm) {
 }
 
 void BlacsGrid::init_grid(const MPI_Comm &newComm, int nr, int nc) {
-  ictxt = Csys2blacs_handle(newComm);
-  Cblacs_gridinfo(ictxt, &nprow, &npcol, &myprow, &mypcol);
-
-  if (nprow == nr && npcol == nc) {
-    comm = newComm;
-  } else {
-    if (nprow < 0)
-      comm = newComm;
-    else {
-      /* If the shape of blacsgrid is specified from the size of MPI
-         communicator, the program does not enter here. */
-      std::cerr << "Warning (BlacsGrid): MPI Communicator was already stored "
-                   "in blacs_handle "
-                << "but grid shape is different.";
-      MPI_Comm_dup(newComm, &(comm));
-    }
+  comm = newComm;
+  ictxt = cached_context(comm);
+  if (ictxt < 0) {
+    // First grid on this communicator. All its processes get here together,
+    // since tensors are created collectively, so the collective
+    // Cblacs_gridinit is called consistently.
     ictxt = Csys2blacs_handle(comm);
     char order = 'R';
     Cblacs_gridinit(&ictxt, &order, nr, nc);
-    Cblacs_gridinfo(ictxt, &nprow, &npcol, &myprow, &mypcol);
+    MPI_Comm_set_attr(comm, context_keyval, encode_context(ictxt));
   }
+  Cblacs_gridinfo(ictxt, &nprow, &npcol, &myprow, &mypcol);
+  assert(nprow == nr && npcol == nc);
 
   // comm=Cblacs2sys_handle(ictxt);
   MPI_Comm_size(comm, &mpisize);
@@ -117,19 +153,18 @@ void BlacsGrid::init() {
     MPI_Init(&argc, &argv);
   }
 
+  MPI_Comm_create_keyval(MPI_COMM_NULL_COPY_FN, delete_context,
+                         &context_keyval, nullptr);
+
   int mypnum, nprocs;
   Cblacs_pinfo(&mypnum, &nprocs);
-  int ictxt = Csys2blacs_handle(MPI_COMM_WORLD);
-  int nprow, npcol, myprow, mypcol;
-  Cblacs_gridinfo(ictxt, &nprow, &npcol, &myprow, &mypcol);
-
-  if (nprow < 0) {
+  if (cached_context(MPI_COMM_WORLD) < 0) {
     int dims[2] = {0, 0};
     MPI_Dims_create(nprocs, 2, dims);
-    nprow = dims[0];
-    npcol = dims[1];
+    int ictxt = Csys2blacs_handle(MPI_COMM_WORLD);
     char order = 'R';
-    Cblacs_gridinit(&ictxt, &order, nprow, npcol);
+    Cblacs_gridinit(&ictxt, &order, dims[0], dims[1]);
+    MPI_Comm_set_attr(MPI_COMM_WORLD, context_keyval, encode_context(ictxt));
 
     std::atexit(BlacsGrid::exit);
   }
@@ -144,6 +179,7 @@ void BlacsGrid::exit() {
   MPI_Finalized(&mpi_finalized);
   if (!mpi_finalized) {
     Cblacs_exit(1);
+    blacs_exited = true;
     MPI_Finalize();
   }
   return;
