@@ -36,6 +36,7 @@
 namespace mptensor {
 
 void initialize(int argc, char **argv) {
+  internal::register_exit_handler();
   mpi::initialize(argc, argv);
 #ifndef _NO_MPI
   scalapack::BlacsGrid::init();
