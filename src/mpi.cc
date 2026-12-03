@@ -30,6 +30,8 @@
 
 #include "mptensor/mpi/mpi.hpp"
 
+#include "internal.hpp"
+
 namespace mptensor {
 namespace mpi {
 
@@ -61,26 +63,41 @@ int rank = -1; /// Rank of the calling process in the communicator
 int size = -1; /// Number of processes in the communicator
 bool is_root = false; /// True if the calling process is the root (rank 0), false otherwise
 
+namespace {
+//! True if mptensor called MPI_Init, and so is the one to call MPI_Finalize.
+bool owns_mpi = false;
+}  // namespace
+
+namespace internal {
+void ensure_initialized(int argc, char **argv) {
+  int initialized;
+  MPI_Initialized(&initialized);
+  if (!initialized) {
+    MPI_Init(&argc, &argv);
+    owns_mpi = true;
+  }
+}
+}  // namespace internal
+
 /// @brief Initialize MPI environment and get MPI information
 /// @param argc Number of command-line arguments
 /// @param argv Array of command-line arguments
 ///
-/// This function should be called before any MPI communication.
-/// It also registers the finalize function to be called at exit.
+/// Calls MPI_Init unless MPI is already initialized, and sets rank, size and
+/// is_root. If this function initialized MPI, MPI is finalized at exit.
+/// mptensor::initialize() calls this function; prefer that one.
 void initialize(int argc, char **argv) {
-  int initialized;
-  MPI_Initialized(&initialized);
-  if(!initialized) {
-    MPI_Init(&argc, &argv);
-  }
+  internal::ensure_initialized(argc, argv);
   get_info(MPI_COMM_WORLD, rank, size, is_root);
-  atexit(finalize);
+  mptensor::internal::register_exit_handler();
 }
 
-/// @brief Finalize MPI environment
+/// @brief Finalize MPI environment if mptensor initialized it
 ///
-/// This function is registered to be called at exit by initialize().
+/// Does nothing if the program called MPI_Init itself, or if MPI is already
+/// finalized. Called at exit through mptensor::finalize().
 void finalize() {
+  if (!owns_mpi) return;
   int finalized;
   MPI_Finalized(&finalized);
   if (!finalized) {
