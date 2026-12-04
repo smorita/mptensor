@@ -107,7 +107,9 @@ Each part registers the cleanup of what it acquired, where it acquires it:
 - If the user calls `MPI_Finalize` before exit, the handlers do nothing
   (unchanged: the `MPI_COMM_SELF` sentinel already keeps BLACS calls out of
   `MPI_Finalize`).
-- Using mptensor after `mptensor::finalize()` is not supported.
+- Using mptensor after `mptensor::finalize()` is not supported. Creating a
+  ScaLAPACK matrix afterwards throws `std::logic_error` (added in a follow-up;
+  before, only a debug assert caught it).
 
 ### Behaviour change
 

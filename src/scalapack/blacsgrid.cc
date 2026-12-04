@@ -33,6 +33,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <stdexcept>
 #include <vector>
 
 #include "mptensor/matrix/scalapack/blacsgrid.hpp"
@@ -118,6 +119,12 @@ int cached_context(const MPI_Comm &comm) {
 
 BlacsGrid::BlacsGrid(const MPI_Comm &comm) {
   if (!is_initialized) BlacsGrid::init();
+  // After Cblacs_exit the cached contexts no longer exist; using one would
+  // pass an invalid grid to ScaLAPACK.
+  if (blacs_exited) {
+    throw std::logic_error(
+        "mptensor is used after mptensor::finalize() or MPI_Finalize()");
+  }
   int mpisize;
   int dims[2] = {0, 0};
   MPI_Comm_size(comm, &mpisize);
