@@ -1,6 +1,12 @@
-file(GLOB SOURCES *.cc */*.cc)
-
-add_library(mptensor ${SOURCES})
+add_library(mptensor
+  initialize.cc
+  mpi.cc
+  rsvd.cc
+  tensor.cc
+  lapack/matrix_lapack.cc
+  scalapack/blacsgrid.cc
+  scalapack/matrix_scalapack.cc
+)
 add_library(mptensor::mptensor ALIAS mptensor)
 target_include_directories(mptensor PUBLIC
         $<BUILD_INTERFACE:${mptensor_SOURCE_DIR}/include>
