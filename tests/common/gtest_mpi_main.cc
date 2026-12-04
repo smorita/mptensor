@@ -59,6 +59,7 @@ int main(int argc, char** argv) {
   int any_failed = 0;
   MPI_Allreduce(&local_failed, &any_failed, 1, MPI_INT, MPI_MAX,
                 MPI_COMM_WORLD);
+  mptensor::finalize();  // exits BLACS; MPI is ours, so it stays alive
   MPI_Finalize();
   return any_failed;
 #endif

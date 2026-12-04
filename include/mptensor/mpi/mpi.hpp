@@ -61,7 +61,21 @@ extern int rank;
 extern int size;
 extern bool is_root;
 
+//! Initializes MPI if needed and sets rank, size and is_root.
+/*!
+  Calls MPI_Init only if MPI is not initialized yet. If it does, mptensor
+  owns MPI: finalize() is registered with std::atexit and finalizes MPI at
+  exit. Prefer mptensor::initialize(), which also initializes BLACS.
+  Without MPI (\c _NO_MPI) it only sets rank, size and is_root.
+*/
 void initialize(int argc, char **argv);
+
+//! Finalizes MPI if mptensor initialized it.
+/*!
+  Does nothing if the program called MPI_Init itself (the program then calls
+  MPI_Finalize), or if MPI is already finalized. It does not exit BLACS; use
+  mptensor::finalize() to end mptensor explicitly.
+*/
 void finalize();
 void barrier(const comm_type &comm);
 void get_info(const comm_type &comm, int &rank, int &size, bool &is_root);
