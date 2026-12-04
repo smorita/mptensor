@@ -57,7 +57,8 @@ void initialize(int argc, char **argv);
   initialized it. The same steps run automatically at exit (BLACS and MPI
   each register their own exit handler when mptensor initializes them), so
   calling it is optional. Calling it more than once is
-  harmless. mptensor must not be used after this call.
+  harmless. mptensor must not be used after this call: creating a distributed
+  tensor afterwards throws std::logic_error.
 */
 void finalize();
 
