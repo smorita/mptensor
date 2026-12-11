@@ -459,5 +459,6 @@ std::ostream &operator<<(std::ostream &out, const Tensor<MatrixType> &t);
 }  // namespace mptensor
 
 #include "mptensor/tensor_impl.hpp"
+#include "mptensor/multiply_vector_impl.hpp"
 
 #endif  // _TENSOR_HPP_
