@@ -31,6 +31,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <initializer_list>
 #include <iostream>
 #include <string>
 #include <type_traits>
@@ -39,6 +40,7 @@
 #include "mptensor/complex.hpp"
 #include "mptensor/index.hpp"
 #include "mptensor/matrix/matrix.hpp"
+#include "mptensor/vector_ref.hpp"
 
 namespace mptensor {
 
@@ -109,6 +111,14 @@ class Tensor {
 
   template <typename D>
   using rebind = Tensor<typename MatrixType::template rebind<D>>;  //!< Tensor with scalar type replaced by \c D.
+
+  //! \cond
+  // value_type for complex tensors; an unused type for real tensors, so that
+  // the value_type overloads of multiply_vector do not repeat the double ones.
+  using multiply_vector_alt_type =
+      std::conditional_t<std::is_same_v<value_type, double>,
+                         internal::MultiplyVectorUnused, value_type>;
+  //! \endcond
 
   //! \ingroup TensorConstructor
   //! \{
@@ -184,6 +194,14 @@ class Tensor {
       const std::vector<D0> &vec0, std::ptrdiff_t n_axes0, const std::vector<D1> &vec1,
       std::ptrdiff_t n_axes1, const std::vector<D2> &vec2, std::ptrdiff_t n_axes2,
       const std::vector<D3> &vec3, std::ptrdiff_t n_axes3);
+  Tensor<MatrixType> &multiply_vector(std::initializer_list<VectorRef<double>> vecs,
+                                      const Axes &axes);
+  Tensor<MatrixType> &multiply_vector(const std::vector<VectorRef<double>> &vecs,
+                                      const Axes &axes);
+  Tensor<MatrixType> &multiply_vector(
+      std::initializer_list<VectorRef<multiply_vector_alt_type>> vecs, const Axes &axes);
+  Tensor<MatrixType> &multiply_vector(
+      const std::vector<VectorRef<multiply_vector_alt_type>> &vecs, const Axes &axes);
 
   Tensor<MatrixType> &set_slice(const Tensor &a, std::ptrdiff_t n_axes,
                                 std::ptrdiff_t i_begin, std::ptrdiff_t i_end);
@@ -233,6 +251,9 @@ class Tensor {
                             const internal::UAxes &new_axes_map);
   bool local_index(const internal::UIndex &, size_t &i) const;
   Tensor<MatrixType> &transpose_internal(const internal::UAxes &axes);  // axes already normalized
+  template <typename D>
+  Tensor<MatrixType> &multiply_vector_list(const VectorRef<D> *vecs, size_t n,
+                                           const Axes &axes);
 
   mutable std::vector<size_t> l2g_map_row;
   mutable std::vector<size_t> l2g_map_col;
@@ -459,5 +480,6 @@ std::ostream &operator<<(std::ostream &out, const Tensor<MatrixType> &t);
 }  // namespace mptensor
 
 #include "mptensor/tensor_impl.hpp"
+#include "mptensor/multiply_vector_impl.hpp"
 
 #endif  // _TENSOR_HPP_

@@ -5,6 +5,7 @@ target_sources(test_tensor PRIVATE arithmetic.cc)
 target_sources(test_tensor PRIVATE svd.cc qr.cc)
 target_sources(test_tensor PRIVATE eigh.cc)
 target_sources(test_tensor PRIVATE negative_index.cc)
+target_sources(test_tensor PRIVATE multiply_vector.cc)
 target_sources(test_tensor PRIVATE mpi_helpers.cc)
 target_sources(test_tensor PRIVATE eig.cc)
 # After the eigensolver tests: sub-communicator grids are created after other
